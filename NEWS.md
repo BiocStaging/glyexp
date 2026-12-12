@@ -1,8 +1,8 @@
-# glyexp (development version)
+# glyexp 0.21.0
 
 ## Breaking changes
 
-* `experiment()`, its accessors, conversion helpers and S3 methods have been removed. Convert saved objects with glyexp 0.20.0 before upgrading. See the "History of glyexp" vignette for the migration steps. (#56)
+* `experiment()`, its accessors, conversion helpers and S3 methods have been removed. Convert saved objects with glyexp 0.20.0 before upgrading. See [History of glyexp](https://glycoverse.github.io/glyexp/articles/history-of-glyexp.html) for the migration steps. (#56)
 * Tidy verbs now require a `SummarizedExperiment`. Use `.sample` and `.variable` for dimension names and `colData()` and `rowData()` for annotations. (#56)
 * Use `GlycomicSE` or `GlycoproteomicSE` for glycan type metadata, variable naming and identification summaries. Pseudo-glycome aggregation requires a `GlycoproteomicSE`. (#56)
 
