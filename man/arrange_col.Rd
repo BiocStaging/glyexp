@@ -10,7 +10,7 @@ arrange_col(exp, ...)
 arrange_row(exp, ...)
 }
 \arguments{
-\item{exp}{An \code{\link[=experiment]{experiment()}} or \code{SummarizedExperiment} object.}
+\item{exp}{A \code{SummarizedExperiment} object.}
 
 \item{...}{<\code{\link[rlang:args_data_masking]{data-masking}}> Variables to arrange by,
 passed to \code{dplyr::arrange()} internally.}
@@ -19,8 +19,7 @@ passed to \code{dplyr::arrange()} internally.}
 An object of the same class as \code{exp}.
 }
 \description{
-Arrange the sample or variable information of an \code{\link[=experiment]{experiment()}} or
-\code{SummarizedExperiment}.
+Arrange the sample or variable information of a \code{SummarizedExperiment}.
 
 The same syntax as \code{dplyr::arrange()} is used.
 For example, to arrange samples by the "group" column,
@@ -31,14 +30,11 @@ and then updates the expression matrix accordingly to match the new order.
 }
 \section{Identifier columns}{
 
-For an \code{\link[=experiment]{experiment()}} object, \code{sample} is a physical column in
-\code{sample_info}, and \code{variable} is a physical column in \code{var_info}.
-
 For a \code{SummarizedExperiment}, sample and variable identifiers live in
 \code{colnames(exp)} and \code{rownames(exp)}, rather than in
 \code{\link[SummarizedExperiment:SummarizedExperiment-class]{SummarizedExperiment::colData()}} or \code{\link[SummarizedExperiment:SummarizedExperiment-class]{SummarizedExperiment::rowData()}}.
-Observation verbs expose \code{colnames(exp)} as a virtual \code{.sample} column, and
-variable verbs expose \code{rownames(exp)} as a virtual \code{.variable} column. These
+Column verbs expose \code{colnames(exp)} as a virtual \code{.sample} column, and
+row verbs expose \code{rownames(exp)} as a virtual \code{.variable} column. These
 dot-prefixed names distinguish dimension identifiers from regular metadata
 columns. After the operation, the virtual column is removed and its values
 are written back to the corresponding dimension names.

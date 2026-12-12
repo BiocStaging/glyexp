@@ -1,18 +1,18 @@
 test_that("selecting sample info works", {
-  exp <- create_test_exp_2()
+  exp <- create_annotated_se()
 
   exp2 <- select_col(exp, col1)
 
-  expect_identical(colnames(exp2$sample_info), c("sample", "col1"))
+  expect_identical(colnames(colData(exp2)), "col1")
 })
 
 
 test_that("selecting variable info works", {
-  exp <- create_test_exp_2()
+  exp <- create_annotated_se()
 
   exp2 <- select_row(exp, col1)
 
-  expect_identical(colnames(exp2$var_info), c("variable", "col1"))
+  expect_identical(colnames(rowData(exp2)), "col1")
 })
 
 test_that("select verbs support SummarizedExperiment", {
@@ -64,42 +64,43 @@ test_that("select verbs require names for virtual identifiers", {
 })
 
 
-test_that("selecting 'sample' column raises an error", {
-  exp <- create_test_exp_2()
+test_that("selecting '.sample' column raises an error", {
+  exp <- create_annotated_se()
 
-  expect_snapshot(select_col(exp, sample, col1), error = TRUE)
+  expect_snapshot(select_col(exp, .sample, col1), error = TRUE)
 })
 
 
-test_that("selecting 'sample' column with dynamic selection silently keeps 'sample'", {
-  exp <- create_test_exp_2()
+test_that("selecting '.sample' column with dynamic selection silently keeps '.sample'", {
+  exp <- create_annotated_se()
 
-  exp2 <- select_col(exp, -tidyselect::starts_with("sample"))
+  exp2 <- select_col(exp, -tidyselect::starts_with(".sample"))
 
-  expect_identical(colnames(exp2$sample_info), c("sample", "col1", "col2"))
+  expect_identical(colnames(colData(exp2)), c("col1", "col2"))
+  expect_identical(colnames(exp2), colnames(exp))
 })
 
 
-test_that("selecting 'variable' column raises an error", {
-  exp <- create_test_exp_2()
+test_that("selecting '.variable' column raises an error", {
+  exp <- create_annotated_se()
 
-  expect_snapshot(select_row(exp, variable, col1), error = TRUE)
+  expect_snapshot(select_row(exp, .variable, col1), error = TRUE)
 })
 
 
 test_that("selecting non-existing columns raises an error", {
-  exp <- create_test_exp_2()
+  exp <- create_annotated_se()
 
   expect_snapshot(select_col(exp, bad_col), error = TRUE)
   expect_snapshot(select_row(exp, bad_col), error = TRUE)
 })
 
 
-test_that("other items in list are preserved", {
-  exp <- create_test_exp(c("S1", "S2", "S3"), c("V1", "V2", "V3"))
-  exp$something <- "haha"
+test_that("experiment metadata is preserved", {
+  exp <- create_test_se(c("S1", "S2", "S3"), c("V1", "V2", "V3"))
+  metadata(exp)$something <- "haha"
 
   exp2 <- select_row(exp)
 
-  expect_equal(exp2$something, "haha")
+  expect_equal(metadata(exp2)$something, "haha")
 })

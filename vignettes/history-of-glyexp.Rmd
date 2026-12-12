@@ -1,0 +1,121 @@
+---
+title: "History of glyexp"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{History of glyexp}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+library(glyexp)
+```
+
+Early versions of glyexp stored an abundance matrix, sample annotations,
+variable annotations and experiment metadata in a list created by
+`experiment()`. The matrix and the annotation tables each carried identifiers.
+When a sample moved, the corresponding assay column and annotation row had to
+move together.
+
+Bioconductor's `SummarizedExperiment` already coordinates these operations.
+Glycoverse adopted it as the shared container and added two subclasses for
+the requirements specific to glycan data. The
+[migration plan](https://github.com/glycoverse/glyexp/issues/15)
+divided the change into three stages.
+
+## How the transition unfolded
+
+**Stage I began in glyexp 0.15.0.** `GlycomicSE` and `GlycoproteomicSE`
+became available alongside the original class. Both subclasses validate a
+`glycan_composition` vector in `rowData()`. Glycoproteomics data also require
+`protein` and `protein_site`. General operations such as filtering can work
+with a plain `SummarizedExperiment`.
+
+**Stage II began in 0.16.0.** The list constructor and its associated
+functions started issuing deprecation warnings. The example datasets moved to
+the new classes, and glyread 0.12.0 switched its readers to these classes.
+The tidy verbs adopted `_col()` for samples and `_row()` for variables.
+Version 0.17.0 made the classes stable and re-exported the standard accessors.
+Version 0.19.0 introduced explicit abundance scales. Version 0.20.0 required
+complete, unique names on both axes of the glyco subclasses.
+
+**Stage III begins in 0.21.0.** The list constructor, its S3 methods, its
+accessors and the conversion bridge have been removed. Glycoverse packages
+now exchange `SummarizedExperiment` objects and their subclasses.
+
+## Converting a saved file
+
+Keep the original file. In an **R session with glyexp 0.20.0**, read the
+old object and save the converted result under a new name. If you have
+already upgraded, use a separate project or library with the
+[0.20.0 release](https://github.com/glycoverse/glyexp/releases/tag/v0.20.0)
+for this one-time conversion.
+
+```{r convert-file, eval=FALSE}
+library(glyexp)
+stopifnot(packageVersion("glyexp") == "0.20.0")
+old <- readRDS("original.rds")
+x <- switch(
+  old$meta_data$exp_type,
+  glycomics = as_glycomic_se(old),
+  glycoproteomics = as_glycoproteomic_se(old),
+  as_se(old)
+)
+stopifnot(
+  methods::validObject(x),
+  identical(unname(assay(x)), unname(old$expr_mat)),
+  identical(rownames(x), as.character(old$var_info$variable)),
+  identical(colnames(x), as.character(old$sample_info$sample))
+)
+saveRDS(x, "converted-se.rds")
+```
+
+The last branch uses the plain `SummarizedExperiment` bridge for other data,
+including trait tables. That bridge gives a deprecation warning in 0.20.0.
+Check the annotation columns and the recorded scale against the source data.
+The glyco subclasses default to `"raw"` when the scale is absent. If the
+values were transformed, confirm the transformation before assigning a scale.
+Resolve any missing or duplicated identifiers using the original sample and
+feature records.
+
+In a fresh session with the current release, load glyexp and read the new
+file. You can continue to use the same file across Glycoverse packages.
+
+```{r read-file, eval=FALSE}
+library(glyexp)
+x <- readRDS("converted-se.rds")
+stopifnot(methods::validObject(x))
+dim(x)
+```
+
+## Updating analysis code
+
+| What you need | Earlier list field | Current expression |
+|:--|:--|:--|
+| Abundances | `x$expr_mat` | `assay(x)` |
+| Sample annotations | `x$sample_info` | `colData(x)` |
+| Variable annotations | `x$var_info` | `rowData(x)` |
+| Experiment metadata | `x$meta_data` | `metadata(x)` |
+| Sample IDs | `x$sample_info$sample` | `colnames(x)` |
+| Variable IDs | `x$var_info$variable` | `rownames(x)` |
+
+In tidy verbs, `.sample` and `.variable` refer to the dimension names.
+Columns called `sample` and `variable` remain ordinary annotations. The
+example below keeps two variables, then selects one sample by its ID.
+The assay and the two annotation tables stay aligned.
+
+```{r current-api}
+is_glycoproteomic_se(real_experiment)
+is_glycomic_se(real_experiment2)
+
+sample_id <- colnames(real_experiment2)[1]
+x <- real_experiment2 |>
+  slice_head_row(n = 2) |>
+  filter_col(.sample == sample_id)
+assay(x)
+stopifnot(
+  identical(rownames(x), rownames(rowData(x))),
+  identical(colnames(x), rownames(colData(x)))
+)
+```

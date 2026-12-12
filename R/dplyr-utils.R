@@ -17,6 +17,7 @@ extract_missing_column <- function(error_msg) {
 }
 
 abort_missing_column <- function(missing_col, data_name, available_cols) {
+  available_cols <- setdiff(available_cols, tidy_position_column())
   cli::cli_abort(
     c(
       "Column {.field {missing_col}} not found in `{data_name}`.",
@@ -58,7 +59,7 @@ abort_missing_tidy_identifier <- function(id_column) {
 #' @param missing_col The missing column name.
 #' @param data_name The user-facing metadata name.
 #' @param available_cols Available metadata columns.
-#' @param id_column The physical or virtual identifier column.
+#' @param id_column The virtual identifier column.
 #'
 #' @return This function does not return.
 #' @noRd
@@ -79,30 +80,10 @@ abort_missing_tidy_column <- function(
   abort_missing_column(missing_col, data_name, available_cols)
 }
 
-#' Check whether an object is supported by the tidy manipulation verbs
-#'
-#' @param exp An object to check.
-#'
-#' @return A logical scalar.
-#' @noRd
-is_tidy_container <- function(exp) {
-  .is_experiment(exp) || methods::is(exp, "SummarizedExperiment")
-}
-
-#' Get the identifier column used by a tidy manipulation verb
-#'
-#' @param exp An [experiment()] or `SummarizedExperiment` object.
-#' @param id_column Either `"sample"` or `"variable"`.
-#'
-#' @return `id_column` for an [experiment()] object, or its dot-prefixed virtual
-#'   equivalent for a `SummarizedExperiment` object.
-#' @noRd
-tidy_id_column <- function(exp, id_column) {
-  if (methods::is(exp, "SummarizedExperiment")) {
-    paste0(".", id_column)
-  } else {
-    id_column
-  }
+# Each verb specifies one virtual identifier. Use its axis for data access
+# and derive the annotation name separately for diagnostics.
+tidy_data_name <- function(id_column) {
+  if (id_column == ".sample") "colData(exp)" else "rowData(exp)"
 }
 
 #' Get the internal row-position column used by tidy manipulation verbs
@@ -152,18 +133,16 @@ check_reserved_tidy_columns <- function(data, reserved_columns, data_name) {
 #' For `SummarizedExperiment` objects, row or column names are exposed as a
 #' transient `.variable` or `.sample` column.
 #'
-#' @param exp An [experiment()] or `SummarizedExperiment` object.
-#' @param info_field Either `"sample_info"` or `"var_info"`.
-#' @param id_column The physical or virtual identifier column.
+#' @param exp A `SummarizedExperiment` object.
+#' @param id_column The virtual identifier column.
 #'
 #' @return A tibble containing the requested metadata and identifier column.
 #' @noRd
-tidy_info_data <- function(exp, info_field, id_column) {
-  if (.is_experiment(exp)) {
-    return(exp[[info_field]])
+tidy_info_data <- function(exp, id_column) {
+  if (!methods::is(exp, "SummarizedExperiment")) {
+    cli::cli_abort("{.arg exp} must be a {.cls SummarizedExperiment} object.")
   }
-
-  data <- if (info_field == "sample_info") {
+  data <- if (id_column == ".sample") {
     SummarizedExperiment::colData(exp)
   } else {
     SummarizedExperiment::rowData(exp)
@@ -171,17 +150,12 @@ tidy_info_data <- function(exp, info_field, id_column) {
   data <- tibble::as_tibble(data)
 
   position_column <- tidy_position_column()
-  data_name <- if (info_field == "sample_info") {
-    "colData(exp)"
-  } else {
-    "rowData(exp)"
-  }
   reserved_column <- intersect(
     c(id_column, position_column),
     colnames(data)
   )[1]
   if (!is.na(reserved_column)) {
-    abort_reserved_tidy_column(reserved_column, data_name)
+    abort_reserved_tidy_column(reserved_column, tidy_data_name(id_column))
   }
 
   data <- dplyr::mutate(
@@ -190,7 +164,7 @@ tidy_info_data <- function(exp, info_field, id_column) {
     .before = 1
   )
 
-  ids <- if (info_field == "sample_info") colnames(exp) else rownames(exp)
+  ids <- if (id_column == ".sample") colnames(exp) else rownames(exp)
   if (!is.null(ids)) {
     data <- dplyr::mutate(data, "{id_column}" := ids, .before = 1)
   }
@@ -202,7 +176,6 @@ tidy_info_data <- function(exp, info_field, id_column) {
 #'
 #' @param exp A `SummarizedExperiment` object.
 #' @param new_data A data frame containing updated metadata.
-#' @param info_field Either `"sample_info"` or `"var_info"`.
 #' @param id_column Either `".sample"` or `".variable"`.
 #' @param subset Whether to subset and reorder the corresponding dimension.
 #'
@@ -211,7 +184,6 @@ tidy_info_data <- function(exp, info_field, id_column) {
 update_se_info <- function(
   exp,
   new_data,
-  info_field,
   id_column,
   subset = FALSE
 ) {
@@ -219,7 +191,7 @@ update_se_info <- function(
 
   if (isTRUE(subset)) {
     indices <- new_data[[position_column]]
-    exp <- if (info_field == "sample_info") {
+    exp <- if (id_column == ".sample") {
       exp[, indices, drop = FALSE]
     } else {
       exp[indices, , drop = FALSE]
@@ -233,7 +205,7 @@ update_se_info <- function(
   new_ids <- new_data[[id_column]]
   stored_data <- S4Vectors::DataFrame(stored_data, row.names = new_ids)
 
-  if (info_field == "sample_info") {
+  if (id_column == ".sample") {
     if (!is.null(new_ids)) {
       colnames(exp) <- new_ids
     }

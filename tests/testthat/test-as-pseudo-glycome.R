@@ -1,48 +1,3 @@
-# Test as_pseudo_glycome function
-
-# Create a simple glycoproteomics experiment for testing
-create_test_gp_exp <- function() {
-  # 4 glycopeptides, 3 samples
-  # GP1: ProteinA-site1-H5N4 (sample values: 1, 2, 3)
-  # GP2: ProteinA-site2-H5N4 (sample values: 4, 5, 6) - same glycan as GP1
-  # GP3: ProteinB-site1-H6N5 (sample values: 7, 8, 9)
-  # GP4: ProteinB-site2-H6N5 (sample values: 10, 11, 12) - same glycan as GP3
-  expr_mat <- matrix(
-    c(1, 4, 7, 10, 2, 5, 8, 11, 3, 6, 9, 12),
-    nrow = 4,
-    ncol = 3,
-    dimnames = list(
-      c("GP1", "GP2", "GP3", "GP4"),
-      c("S1", "S2", "S3")
-    )
-  )
-
-  sample_info <- tibble::tibble(
-    sample = c("S1", "S2", "S3"),
-    group = factor(c("A", "A", "B"))
-  )
-
-  var_info <- tibble::tibble(
-    variable = c("GP1", "GP2", "GP3", "GP4"),
-    protein = c("P1", "P1", "P2", "P2"),
-    protein_site = c(1L, 2L, 1L, 2L),
-    glycan_composition = glyrepr::as_glycan_composition(c(
-      "H5N4",
-      "H5N4",
-      "H6N5",
-      "H6N5"
-    ))
-  )
-
-  glyexp::experiment(
-    expr_mat = expr_mat,
-    sample_info = sample_info,
-    var_info = var_info,
-    exp_type = "glycoproteomics",
-    glycan_type = "N"
-  )
-}
-
 create_test_gp_se <- function() {
   expr_mat <- matrix(
     c(1, 4, 7, 10, 2, 5, 8, 11, 3, 6, 9, 12),
@@ -80,33 +35,33 @@ create_test_gp_se <- function() {
 }
 
 test_that("as_pseudo_glycome aggregates by glycan_composition", {
-  gp_exp <- create_test_gp_exp()
+  gp_exp <- create_test_gp_se()
 
   result <- as_pseudo_glycome(gp_exp)
 
   # Should be a valid experiment
-  expect_true(glyexp::is_experiment(result))
+  expect_true(methods::validObject(result))
 
   # Should be glycomics type
-  expect_equal(glyexp::get_exp_type(result), "glycomics")
+  expect_s4_class(result, "GlycomicSE")
 
   # Should preserve glycan_type
-  expect_equal(result$meta_data$glycan_type, "N")
+  expect_equal(get_glycan_type(result), "N")
 
   # Should have 2 variables (H5N4 and H6N5)
-  expect_equal(nrow(result$expr_mat), 2)
+  expect_equal(nrow(assay(result)), 2)
 
   # Check aggregated values: GP1+GP2 = 1+4, 2+5, 3+6 = 5, 7, 9
   #                         GP3+GP4 = 7+10, 8+11, 9+12 = 17, 19, 21
-  expect_equal(as.vector(result$expr_mat[1, ]), c(5, 7, 9))
-  expect_equal(as.vector(result$expr_mat[2, ]), c(17, 19, 21))
+  expect_equal(as.vector(assay(result)[1, ]), c(5, 7, 9))
+  expect_equal(as.vector(assay(result)[2, ]), c(17, 19, 21))
 
   # Should have glycan_composition column
-  expect_true("glycan_composition" %in% colnames(result$var_info))
+  expect_true("glycan_composition" %in% colnames(rowData(result)))
 
   # Should not have protein columns
-  expect_false("protein" %in% colnames(result$var_info))
-  expect_false("protein_site" %in% colnames(result$var_info))
+  expect_false("protein" %in% colnames(rowData(result)))
+  expect_false("protein_site" %in% colnames(rowData(result)))
 })
 
 test_that("as_pseudo_glycome accepts GlycoproteomicSE and returns GlycomicSE", {
@@ -116,7 +71,7 @@ test_that("as_pseudo_glycome accepts GlycoproteomicSE and returns GlycomicSE", {
   result <- as_pseudo_glycome(gp_se)
 
   expect_s4_class(result, "GlycomicSE")
-  expect_false(glyexp::is_experiment(result))
+  expect_s4_class(result, "SummarizedExperiment")
 
   expected_abundance <- matrix(
     c(5, 17, 7, 19, 9, 21),
@@ -185,10 +140,7 @@ test_that("as_pseudo_glycome preserves correct matrix dimensions with complex ro
     )
   )
 
-  sample_info <- tibble::tibble(sample = c("S1", "S2", "S3"))
-
-  var_info <- tibble::tibble(
-    variable = row_names,
+  row_data <- S4Vectors::DataFrame(
     protein = c("P1", "P2", "P3", "P4"),
     protein_site = c(123L, 456L, 789L, 321L),
     glycan_composition = glyrepr::as_glycan_composition(c(
@@ -199,30 +151,28 @@ test_that("as_pseudo_glycome preserves correct matrix dimensions with complex ro
     ))
   )
 
-  gp_exp <- glyexp::experiment(
-    expr_mat = expr_mat,
-    sample_info = sample_info,
-    var_info = var_info,
-    exp_type = "glycoproteomics",
-    glycan_type = "N"
+  gp_exp <- GlycoproteomicSE(
+    expr_mat,
+    rowData = row_data,
+    metadata = list(glycan_type = "N")
   )
 
   result <- as_pseudo_glycome(gp_exp)
 
   # Most importantly: dimensions must be correct
-  expect_equal(dim(result$expr_mat), c(2, 3))
+  expect_equal(dim(assay(result)), c(2, 3))
 
   # Column names should be sample names, not glycopeptide IDs
-  expect_equal(colnames(result$expr_mat), c("S1", "S2", "S3"))
+  expect_equal(colnames(assay(result)), c("S1", "S2", "S3"))
 
   # Values should be correctly aggregated
-  expect_equal(as.vector(result$expr_mat[1, ]), c(5, 7, 9))
-  expect_equal(as.vector(result$expr_mat[2, ]), c(17, 19, 21))
+  expect_equal(as.vector(assay(result)[1, ]), c(5, 7, 9))
+  expect_equal(as.vector(assay(result)[2, ]), c(17, 19, 21))
 })
 
 
 # Create a glycoproteomics experiment with glycan_structure
-create_test_gp_exp_with_structure <- function() {
+create_test_gp_se_with_structure <- function() {
   expr_mat <- matrix(
     c(1, 4, 7, 10, 2, 5, 8, 11, 3, 6, 9, 12),
     nrow = 4,
@@ -233,8 +183,7 @@ create_test_gp_exp_with_structure <- function() {
     )
   )
 
-  sample_info <- tibble::tibble(
-    sample = c("S1", "S2", "S3"),
+  col_data <- S4Vectors::DataFrame(
     group = factor(c("A", "A", "B"))
   )
 
@@ -246,8 +195,7 @@ create_test_gp_exp_with_structure <- function() {
     "GlcNAc(b1-2)Man(a1-3)[Man(a1-6)]Man(b1-4)GlcNAc(b1-4)GlcNAc(b1-"
   ))
 
-  var_info <- tibble::tibble(
-    variable = c("GP1", "GP2", "GP3", "GP4"),
+  row_data <- S4Vectors::DataFrame(
     protein = c("P1", "P1", "P2", "P2"),
     protein_site = c(1L, 2L, 1L, 2L),
     glycan_composition = glyrepr::as_glycan_composition(c(
@@ -259,95 +207,58 @@ create_test_gp_exp_with_structure <- function() {
     glycan_structure = strucs
   )
 
-  glyexp::experiment(
-    expr_mat = expr_mat,
-    sample_info = sample_info,
-    var_info = var_info,
-    exp_type = "glycoproteomics",
-    glycan_type = "N"
+  GlycoproteomicSE(
+    expr_mat,
+    rowData = row_data,
+    colData = col_data,
+    metadata = list(glycan_type = "N")
   )
 }
 
 test_that("as_pseudo_glycome aggregates by glycan_structure when available", {
-  gp_exp <- create_test_gp_exp_with_structure()
+  gp_exp <- create_test_gp_se_with_structure()
 
   result <- as_pseudo_glycome(gp_exp)
 
   # Should have 2 variables (two unique structures)
-  expect_equal(nrow(result$expr_mat), 2)
+  expect_equal(nrow(assay(result)), 2)
 
   # Should have both columns
-  expect_true("glycan_structure" %in% colnames(result$var_info))
-  expect_true("glycan_composition" %in% colnames(result$var_info))
+  expect_true("glycan_structure" %in% colnames(rowData(result)))
+  expect_true("glycan_composition" %in% colnames(rowData(result)))
 
   # Check aggregated values match composition-based expectation
-  expect_equal(as.vector(result$expr_mat[1, ]), c(5, 7, 9))
-  expect_equal(as.vector(result$expr_mat[2, ]), c(17, 19, 21))
+  expect_equal(as.vector(assay(result)[1, ]), c(5, 7, 9))
+  expect_equal(as.vector(assay(result)[2, ]), c(17, 19, 21))
 })
 
 test_that("as_pseudo_glycome validates input type", {
   expect_error(
     as_pseudo_glycome("not an experiment"),
-    "must be an experiment"
+    "GlycoproteomicSE"
   )
 
   expect_error(
     as_pseudo_glycome(list(not = "an experiment")),
-    "must be an experiment"
+    "GlycoproteomicSE"
   )
 })
 
 test_that("as_pseudo_glycome requires glycoproteomics experiment", {
-  # Create a glycomics experiment
-  expr_mat <- matrix(1:6, nrow = 2)
-  colnames(expr_mat) <- c("S1", "S2", "S3")
-  rownames(expr_mat) <- c("G1", "G2")
-
-  sample_info <- tibble::tibble(sample = c("S1", "S2", "S3"))
-  var_info <- tibble::tibble(
-    variable = c("G1", "G2"),
-    glycan_composition = glyrepr::as_glycan_composition(c("H5N4", "H6N5"))
-  )
-
-  glycome_exp <- glyexp::experiment(
-    expr_mat = expr_mat,
-    sample_info = sample_info,
-    var_info = var_info,
-    exp_type = "glycomics",
-    glycan_type = "N"
-  )
-
+  glycome_exp <- real_experiment2
   expect_error(
     as_pseudo_glycome(glycome_exp),
-    "glycoproteomics"
+    "GlycoproteomicSE"
   )
 })
 
 test_that("as_pseudo_glycome handles empty experiment", {
-  expr_mat <- matrix(nrow = 0, ncol = 3)
-  colnames(expr_mat) <- c("S1", "S2", "S3")
-
-  sample_info <- tibble::tibble(sample = c("S1", "S2", "S3"))
-  var_info <- tibble::tibble(
-    variable = character(),
-    protein = character(),
-    protein_site = integer(),
-    glycan_composition = glyrepr::as_glycan_composition(character())
-  )
-
-  empty_exp <- glyexp::experiment(
-    expr_mat = expr_mat,
-    sample_info = sample_info,
-    var_info = var_info,
-    exp_type = "glycoproteomics",
-    glycan_type = "N"
-  )
-
+  empty_exp <- create_test_gp_se()[0, ]
   result <- as_pseudo_glycome(empty_exp)
 
-  expect_true(glyexp::is_experiment(result))
-  expect_equal(nrow(result$expr_mat), 0)
-  expect_equal(glyexp::get_exp_type(result), "glycomics")
+  expect_true(methods::validObject(result))
+  expect_equal(nrow(assay(result)), 0)
+  expect_s4_class(result, "GlycomicSE")
 })
 
 test_that("as_pseudo_glycome handles NA values correctly", {
@@ -361,9 +272,7 @@ test_that("as_pseudo_glycome handles NA values correctly", {
     )
   )
 
-  sample_info <- tibble::tibble(sample = c("S1", "S2", "S3"))
-  var_info <- tibble::tibble(
-    variable = c("GP1", "GP2", "GP3", "GP4"),
+  row_data <- S4Vectors::DataFrame(
     protein = c("P1", "P1", "P2", "P2"),
     protein_site = c(1L, 2L, 1L, 2L),
     glycan_composition = glyrepr::as_glycan_composition(c(
@@ -374,20 +283,18 @@ test_that("as_pseudo_glycome handles NA values correctly", {
     ))
   )
 
-  gp_exp <- glyexp::experiment(
-    expr_mat = expr_mat,
-    sample_info = sample_info,
-    var_info = var_info,
-    exp_type = "glycoproteomics",
-    glycan_type = "N"
+  gp_exp <- GlycoproteomicSE(
+    expr_mat,
+    rowData = row_data,
+    metadata = list(glycan_type = "N")
   )
 
   result <- as_pseudo_glycome(gp_exp)
 
   # GP1 + GP2: (1+NA, 2+5, 3+6) = (1, 7, 9) - NA ignored in sum
   # GP3 + GP4: (3+4, NA+7, 9+10) = (7, 7, 19) - NA ignored in sum
-  expect_equal(as.vector(result$expr_mat[1, ]), c(1, 7, 9))
-  expect_equal(as.vector(result$expr_mat[2, ]), c(7, 7, 19))
+  expect_equal(as.vector(assay(result)[1, ]), c(1, 7, 9))
+  expect_equal(as.vector(assay(result)[2, ]), c(7, 7, 19))
 })
 
 test_that("as_pseudo_glycome returns NA when all values in group are NA", {
@@ -402,9 +309,7 @@ test_that("as_pseudo_glycome returns NA when all values in group are NA", {
     )
   )
 
-  sample_info <- tibble::tibble(sample = c("S1", "S2", "S3"))
-  var_info <- tibble::tibble(
-    variable = c("GP1", "GP2", "GP3", "GP4"),
+  row_data <- S4Vectors::DataFrame(
     protein = c("P1", "P1", "P2", "P2"),
     protein_site = c(1L, 2L, 1L, 2L),
     glycan_composition = glyrepr::as_glycan_composition(c(
@@ -415,12 +320,10 @@ test_that("as_pseudo_glycome returns NA when all values in group are NA", {
     ))
   )
 
-  gp_exp <- glyexp::experiment(
-    expr_mat = expr_mat,
-    sample_info = sample_info,
-    var_info = var_info,
-    exp_type = "glycoproteomics",
-    glycan_type = "N"
+  gp_exp <- GlycoproteomicSE(
+    expr_mat,
+    rowData = row_data,
+    metadata = list(glycan_type = "N")
   )
 
   result <- as_pseudo_glycome(gp_exp)
@@ -428,44 +331,44 @@ test_that("as_pseudo_glycome returns NA when all values in group are NA", {
   # GP1 + GP2: S1 has all NA, so result should be NA (not 0)
   #           S2 = 5+6 = 11, S3 = 7+8 = 15
   # GP3 + GP4: S1 = 3+4 = 7, S2 has all NA, S3 = 9+10 = 19
-  expect_true(is.na(result$expr_mat[1, "S1"]))
-  expect_equal(as.vector(result$expr_mat[1, c("S2", "S3")]), c(11, 15))
-  expect_equal(result$expr_mat[2, "S1"], 7)
-  expect_true(is.na(result$expr_mat[2, "S2"]))
-  expect_equal(result$expr_mat[2, "S3"], 19)
+  expect_true(is.na(assay(result)[1, "S1"]))
+  expect_equal(as.vector(assay(result)[1, c("S2", "S3")]), c(11, 15))
+  expect_equal(assay(result)[2, "S1"], 7)
+  expect_true(is.na(assay(result)[2, "S2"]))
+  expect_equal(assay(result)[2, "S3"], 19)
 
   # Same behavior for mean aggregation
   result_mean <- as_pseudo_glycome(gp_exp, aggr_method = "mean")
-  expect_true(is.na(result_mean$expr_mat[1, "S1"]))
-  expect_equal(as.vector(result_mean$expr_mat[1, c("S2", "S3")]), c(5.5, 7.5))
-  expect_equal(result_mean$expr_mat[2, "S1"], 3.5)
-  expect_true(is.na(result_mean$expr_mat[2, "S2"]))
-  expect_equal(result_mean$expr_mat[2, "S3"], 9.5)
+  expect_true(is.na(assay(result_mean)[1, "S1"]))
+  expect_equal(as.vector(assay(result_mean)[1, c("S2", "S3")]), c(5.5, 7.5))
+  expect_equal(assay(result_mean)[2, "S1"], 3.5)
+  expect_true(is.na(assay(result_mean)[2, "S2"]))
+  expect_equal(assay(result_mean)[2, "S3"], 9.5)
 
   # Same behavior for median aggregation
   result_median <- as_pseudo_glycome(gp_exp, aggr_method = "median")
-  expect_true(is.na(result_median$expr_mat[1, "S1"]))
-  expect_equal(as.vector(result_median$expr_mat[1, c("S2", "S3")]), c(5.5, 7.5))
-  expect_equal(result_median$expr_mat[2, "S1"], 3.5)
-  expect_true(is.na(result_median$expr_mat[2, "S2"]))
-  expect_equal(result_median$expr_mat[2, "S3"], 9.5)
+  expect_true(is.na(assay(result_median)[1, "S1"]))
+  expect_equal(as.vector(assay(result_median)[1, c("S2", "S3")]), c(5.5, 7.5))
+  expect_equal(assay(result_median)[2, "S1"], 3.5)
+  expect_true(is.na(assay(result_median)[2, "S2"]))
+  expect_equal(assay(result_median)[2, "S3"], 9.5)
 })
 
 test_that("as_pseudo_glycome supports mean aggregation method", {
-  gp_exp <- create_test_gp_exp()
+  gp_exp <- create_test_gp_se()
 
   result <- as_pseudo_glycome(gp_exp, aggr_method = "mean")
 
   # Should be glycomics type
-  expect_equal(glyexp::get_exp_type(result), "glycomics")
+  expect_s4_class(result, "GlycomicSE")
 
   # Should have 2 variables (H5N4 and H6N5)
-  expect_equal(nrow(result$expr_mat), 2)
+  expect_equal(nrow(assay(result)), 2)
 
   # Check mean values: GP1+GP2 = (1+4)/2, (2+5)/2, (3+6)/2 = (2.5, 3.5, 4.5)
   #                     GP3+GP4 = (7+10)/2, (8+11)/2, (9+12)/2 = (8.5, 9.5, 10.5)
-  expect_equal(as.vector(result$expr_mat[1, ]), c(2.5, 3.5, 4.5))
-  expect_equal(as.vector(result$expr_mat[2, ]), c(8.5, 9.5, 10.5))
+  expect_equal(as.vector(assay(result)[1, ]), c(2.5, 3.5, 4.5))
+  expect_equal(as.vector(assay(result)[2, ]), c(8.5, 9.5, 10.5))
 })
 
 test_that("as_pseudo_glycome supports median aggregation method", {
@@ -479,9 +382,7 @@ test_that("as_pseudo_glycome supports median aggregation method", {
     )
   )
 
-  sample_info <- tibble::tibble(sample = c("S1", "S2", "S3"))
-  var_info <- tibble::tibble(
-    variable = c("GP1", "GP2", "GP3", "GP4"),
+  row_data <- S4Vectors::DataFrame(
     protein = c("P1", "P1", "P2", "P2"),
     protein_site = c(1L, 2L, 1L, 2L),
     glycan_composition = glyrepr::as_glycan_composition(c(
@@ -492,24 +393,22 @@ test_that("as_pseudo_glycome supports median aggregation method", {
     ))
   )
 
-  gp_exp <- glyexp::experiment(
-    expr_mat = expr_mat,
-    sample_info = sample_info,
-    var_info = var_info,
-    exp_type = "glycoproteomics",
-    glycan_type = "N"
+  gp_exp <- GlycoproteomicSE(
+    expr_mat,
+    rowData = row_data,
+    metadata = list(glycan_type = "N")
   )
 
   result <- as_pseudo_glycome(gp_exp, aggr_method = "median")
 
   # Check median values: GP1+GP2 = median(1,2), median(3,4), median(5,6) = (1.5, 3.5, 5.5)
   #                       GP3+GP4 = median(10,11), median(12,13), median(14,15) = (10.5, 12.5, 14.5)
-  expect_equal(as.vector(result$expr_mat[1, ]), c(1.5, 3.5, 5.5))
-  expect_equal(as.vector(result$expr_mat[2, ]), c(10.5, 12.5, 14.5))
+  expect_equal(as.vector(assay(result)[1, ]), c(1.5, 3.5, 5.5))
+  expect_equal(as.vector(assay(result)[2, ]), c(10.5, 12.5, 14.5))
 })
 
 test_that("as_pseudo_glycome validates aggr_method argument", {
-  gp_exp <- create_test_gp_exp()
+  gp_exp <- create_test_gp_se()
 
   expect_error(
     as_pseudo_glycome(gp_exp, aggr_method = "invalid"),
@@ -589,7 +488,7 @@ test_that("site-specific pseudo-glycome helpers validate their inputs", {
   expect_snapshot(
     error = TRUE,
     as_pseudo_glycome(
-      create_test_gp_exp(),
+      real_experiment2,
       glycosite = list(protein = "P1", protein_site = 1L)
     )
   )
@@ -603,10 +502,10 @@ test_that("site-specific pseudo-glycome helpers validate their inputs", {
     metadata = S4Vectors::metadata(gp_se)
   )
   expect_snapshot(error = TRUE, as_pseudo_glycomes(incomplete_gp_se))
-  expect_snapshot(error = TRUE, as_pseudo_glycomes(create_test_gp_exp()))
+  expect_snapshot(error = TRUE, as_pseudo_glycomes(real_experiment2))
 })
 
-# Exercise constructors, conversion paths, and legacy metadata with the same
+# Exercise constructors, conversion paths, and custom metadata with the same
 # linear reference. An even-sized median must not become a geometric mean.
 test_that("pseudo-glycomes aggregate known logarithms on the linear scale", {
   for (scale in c("raw", "log", "log2", "log10")) {
@@ -617,43 +516,24 @@ test_that("pseudo-glycomes aggregate known logarithms on the linear scale", {
       log2 = log2,
       log10 = log10
     )
-    legacy <- create_test_gp_exp()
-    legacy$expr_mat <- transform(legacy$expr_mat)
-    legacy$meta_data$scale <- scale
-    legacy$meta_data$source <- list(label = "preserve", number = 3)
-    se <- create_test_gp_se()
-    se <- GlycoproteomicSE(
-      abundance = legacy$expr_mat,
-      colData = SummarizedExperiment::colData(se),
-      rowData = SummarizedExperiment::rowData(se),
-      metadata = legacy$meta_data
-    )
+    se <- set_scale(create_test_gp_se(), scale)
+    assay(se) <- transform(assay(se))
+    metadata(se)$source <- list(label = "preserve", number = 3)
     inputs <- list(
-      legacy,
       se,
-      as_glycoproteomic_se(legacy),
-      as_glycoproteomic_se(SummarizedExperiment::SummarizedExperiment(
-        assays = list(abundance = legacy$expr_mat),
-        colData = SummarizedExperiment::colData(se),
-        rowData = SummarizedExperiment::rowData(se),
-        metadata = legacy$meta_data
-      ))
+      as_glycoproteomic_se(se),
+      as_glycoproteomic_se(as(se, "SummarizedExperiment"))
     )
     for (method in c("sum", "mean", "median")) {
       reference <- as_pseudo_glycome(create_test_gp_se(), method)
       expected <- transform(SummarizedExperiment::assay(reference))
       for (input in inputs) {
         result <- as_pseudo_glycome(input, method)
-        if (inherits(result, "glyexp_experiment")) {
-          actual <- result$expr_mat
-          meta <- result$meta_data
-        } else {
-          actual <- SummarizedExperiment::assay(result)
-          meta <- S4Vectors::metadata(result)
-          expect_true(methods::validObject(result))
-        }
+        actual <- assay(result)
+        meta <- metadata(result)
+        expect_true(methods::validObject(result))
         expect_equal(unname(actual), unname(expected))
-        expected_meta <- legacy$meta_data
+        expected_meta <- metadata(se)
         expected_meta$exp_type <- "glycomics"
         expect_equal(meta, expected_meta)
       }
@@ -692,11 +572,6 @@ test_that("scale handling also applies to site-specific and split pseudo-glycome
 })
 
 test_that("absent scale remains compatible but invalid and logx scales fail", {
-  legacy <- create_test_gp_exp()
-  legacy$meta_data$source <- "legacy"
-  result <- as_pseudo_glycome(legacy)
-  expect_false("scale" %in% names(result$meta_data))
-  expect_identical(result$meta_data$source, "legacy")
   old_se <- create_test_gp_se()
   S4Vectors::metadata(old_se)$scale <- NULL
   expect_identical(get_scale(as_pseudo_glycome(old_se)), "raw")
@@ -709,12 +584,9 @@ test_that("absent scale remains compatible but invalid and logx scales fail", {
     2,
     NULL
   )) {
-    legacy$meta_data["scale"] <- list(scale)
     se <- create_test_gp_se()
     S4Vectors::metadata(se)["scale"] <- list(scale)
     for (method in c("sum", "mean", "median")) {
-      expect_error(as_pseudo_glycome(legacy, method), "scale")
-      expect_error(as_pseudo_glycome(legacy[0, ], method), "scale")
       expect_error(as_pseudo_glycome(se, method), "scale")
       expect_error(as_pseudo_glycomes(se, method), "scale")
       expect_error(as_pseudo_glycome(se[0, ], method), "scale")
@@ -791,16 +663,11 @@ test_that("log aggregation is stable and handles odd medians and infinities", {
 test_that("empty known-log pseudo-glycomes retain scale and dimensions", {
   for (scale in c("log", "log2", "log10")) {
     se <- set_scale(create_test_gp_se(), scale)[0, ]
-    result <- suppressWarnings(as_pseudo_glycome(se))
-    expect_equal(dim(result), c(0L, 3L))
-    expect_identical(get_scale(result), scale)
     expect_length(as_pseudo_glycomes(se), 0L)
-    legacy <- create_test_gp_exp()[0, ]
-    legacy$meta_data$scale <- scale
     for (method in c("sum", "mean", "median")) {
-      result <- as_pseudo_glycome(legacy, method)
-      expect_equal(dim(result$expr_mat), c(0L, 3L))
-      expect_identical(result$meta_data$scale, scale)
+      result <- as_pseudo_glycome(se, method)
+      expect_equal(dim(assay(result)), c(0L, 3L))
+      expect_identical(get_scale(result), scale)
     }
   }
 })

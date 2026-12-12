@@ -7,16 +7,15 @@
 standardize_variable(exp, format = NULL, unique_suffix = "-{N}")
 }
 \arguments{
-\item{exp}{An \code{\link[=experiment]{experiment()}}, \code{\link[=GlycomicSE]{GlycomicSE()}}, or \code{\link[=GlycoproteomicSE]{GlycoproteomicSE()}}.}
+\item{exp}{A \code{\link[=GlycomicSE]{GlycomicSE()}} or \code{\link[=GlycoproteomicSE]{GlycoproteomicSE()}}.}
 
 \item{format}{A format string specifying how to construct variable IDs.
 Use \code{{column_name}} to insert annotation values. For SE objects,
 \code{{.variable}} refers to the variable-axis ID and \code{{variable}} refers to an
 ordinary \code{rowData} column, if present. A \code{.variable} annotation is reserved
-and must be renamed before this operation. Legacy objects continue to use
-\code{{variable}} for their IDs.
+and must be renamed before this operation.
 For example, \code{"{gene}-{glycan_composition}"} would produce "GENE1-Hex(5)".
-If \code{NULL} (default), a sensible format is chosen based on \code{exp_type}.}
+If \code{NULL} (default), the class determines the format.}
 
 \item{unique_suffix}{A string pattern for making IDs unique when duplicates exist.
 Must contain \code{{N}} which will be replaced with the numeric suffix (1, 2, 3...).
@@ -30,49 +29,18 @@ preserved.
 Converts meaningless variable IDs (like "GP1", "V1") into meaningful,
 human-readable IDs based on the experiment type and available columns.
 
-The format of the new IDs depends on the \code{exp_type} if \code{format} is not specified:
+The default format depends on the class of \code{exp}.
 \itemize{
-\item \code{glycomics}: \code{{glycan_composition}}, e.g., "Hex(5)HexNAc(2)"
-\item \code{glycoproteomics}: \code{{protein}-{protein_site}-{glycan_composition}}
-\item \code{traitomics}: \code{{motif}} or \code{{trait}} depending on which column is present
-\item \code{traitproteomics}: \code{{protein}-{protein_site}-{motif}} or \code{{protein}-{protein_site}-{trait}}
+\item \code{GlycomicSE} uses \code{{glycan_composition}}.
+\item \code{GlycoproteomicSE} uses \code{{protein}-{protein_site}-{glycan_composition}}.
 }
 
 If duplicate IDs are generated (e.g., same composition with multiple PSMs),
 a unique integer suffix is appended using the \code{unique_suffix} pattern.
 }
 \examples{
-# Glycomics example
-expr_mat <- matrix(1:4, nrow = 2)
-rownames(expr_mat) <- c("V1", "V2")
-colnames(expr_mat) <- c("S1", "S2")
-sample_info <- tibble::tibble(sample = c("S1", "S2"))
-var_info <- tibble::tibble(
-  variable = c("V1", "V2"),
-  glycan_composition = glyrepr::glycan_composition(c(Hex = 5, HexNAc = 2))
-)
-exp <- experiment(expr_mat, sample_info, var_info,
-  exp_type = "glycomics", glycan_type = "N"
-)
-standardize_variable(exp)
-
-# Glycoproteomics example
-expr_mat <- matrix(1:4, nrow = 2)
-rownames(expr_mat) <- c("GP1", "GP2")
-colnames(expr_mat) <- c("S1", "S2")
-sample_info <- tibble::tibble(sample = c("S1", "S2"))
-var_info <- tibble::tibble(
-  variable = c("GP1", "GP2"),
-  protein = c("P12345", "P12345"),
-  protein_site = c(32L, 45L),
-  glycan_composition = glyrepr::glycan_composition(c(Hex = 5, HexNAc = 2))
-)
-exp <- experiment(expr_mat, sample_info, var_info,
-  exp_type = "glycoproteomics", glycan_type = "N"
-)
-standardize_variable(exp)
-
-# Custom format example
-standardize_variable(exp, format = "{protein}-{glycan_composition}")
+standardize_variable(real_experiment2[1:3, ])
+standardize_variable(real_experiment[1:3, ])
+standardize_variable(real_experiment[1:3, ], format = "{protein}-{glycan_composition}")
 
 }

@@ -9,17 +9,6 @@ test_that("retained modern and tidy APIs are not deprecated", {
   expect_no_warning(summarize_experiment(glycoproteomic_se))
 })
 
-test_that("standardize_variable is not deprecated", {
-  withr::local_options(lifecycle_verbosity = "warning")
-
-  exp <- create_test_exp(c("S1", "S2"), c("V1", "V2"))
-  exp$var_info$glycan_composition <- glyrepr::glycan_composition(
-    c(Hex = 5, HexNAc = 2)
-  )
-
-  expect_no_warning(standardize_variable(exp))
-})
-
 test_that("deprecated dplyr aliases warn and preserve behavior", {
   withr::local_options(lifecycle_verbosity = "warning")
 

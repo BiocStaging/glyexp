@@ -1,66 +1,84 @@
+summary_fixture <- function() {
+  GlycoproteomicSE(
+    create_expr_mat(paste0("S", 1:3), paste0("V", 1:3)),
+    rowData = S4Vectors::DataFrame(
+      glycan_composition = glyrepr::as_glycan_composition(c(
+        "H5N2",
+        "H5N2",
+        "H6N2"
+      )),
+      protein = c("P1", "P2", "P3"),
+      protein_site = 1:3
+    ),
+    metadata = list(glycan_type = "N")
+  )
+}
+
+summary_structures <- function() {
+  glyrepr::as_glycan_structure(c(
+    "Man(b1-4)GlcNAc(b1-",
+    "GlcNAc(b1-4)GlcNAc(b1-"
+  ))
+}
+
 test_that("summarize_experiment works for compositions", {
-  exp <- create_test_exp_2()
-  exp$var_info$glycan_composition <- c("H5N2", "H5N2", "N3N2")
+  exp <- summary_fixture()
 
   res <- summarize_experiment(exp)
   expect_equal(res$n[res$item == "total_composition"], 2)
 
   # Missing column
-  exp$var_info$glycan_composition <- NULL
-  res <- summarize_experiment(exp)
-  expect_false("total_composition" %in% res$item)
+  expect_error(rowData(exp)$glycan_composition <- NULL, "must contain")
 })
 
 test_that("summarize_experiment works for structures", {
-  exp <- create_test_exp_2()
-  exp$var_info$glycan_structure <- c("Struct1", "Struct2", "Struct1")
+  exp <- summary_fixture()
+  rowData(exp)$glycan_structure <- summary_structures()[c(1, 2, 1)]
 
   res <- summarize_experiment(exp)
   expect_equal(res$n[res$item == "total_structure"], 2) # Struct1, Struct2
 
   # Missing column
-  exp$var_info$glycan_structure <- NULL
+  rowData(exp)$glycan_structure <- NULL
   res <- summarize_experiment(exp)
   expect_false("total_structure" %in% res$item)
 })
 
 test_that("summarize_experiment works for peptides", {
-  exp <- create_test_exp_2()
-  exp$var_info$peptide <- c("PEP1", "PEP2", "PEP1")
+  exp <- summary_fixture()
+  rowData(exp)$peptide <- c("PEP1", "PEP2", "PEP1")
 
   res <- summarize_experiment(exp)
   expect_equal(res$n[res$item == "total_peptide"], 2) # PEP1, PEP2
 
   # Missing column
-  exp$var_info$peptide <- NULL
+  rowData(exp)$peptide <- NULL
   res <- summarize_experiment(exp)
   expect_false("total_peptide" %in% res$item)
 })
 
 test_that("summarize_experiment works for glycopeptides with default parameters", {
-  exp <- create_test_exp_2()
-  exp$var_info$glycan_composition <- c("H5N2", "H5N2", "N3N2")
-  exp$var_info$peptide <- c("PEP1", "PEP2", "PEP3")
-  exp$var_info$peptide_site <- c("N123", "N456", "N789")
+  exp <- summary_fixture()
+  rowData(exp)$peptide <- c("PEP1", "PEP2", "PEP3")
+  rowData(exp)$peptide_site <- c("N123", "N456", "N789")
 
   # Default should count by composition since no glycan_structure column
   res <- summarize_experiment(exp)
   expect_equal(res$n[res$item == "total_glycopeptide"], 3)
 
   # Add duplicate glycopeptide
-  exp$var_info$peptide_site[3] <- "N456"
-  exp$var_info$peptide[3] <- "PEP2"
-  exp$var_info$glycan_composition[3] <- "H5N2"
+  rowData(exp)$peptide_site[3] <- "N456"
+  rowData(exp)$peptide[3] <- "PEP2"
+  rowData(exp)$glycan_composition[3] <- rowData(exp)$glycan_composition[1]
   res <- summarize_experiment(exp)
   expect_equal(res$n[res$item == "total_glycopeptide"], 2)
 })
 
 test_that("summarize_experiment works for glycopeptides with count_struct", {
-  exp <- create_test_exp_2()
-  exp$var_info$glycan_composition <- c("H5N2", "H5N2", "N3N2")
-  exp$var_info$peptide <- c("PEP1", "PEP2", "PEP3")
-  exp$var_info$peptide_site <- c("N123", "N456", "N789")
-  exp$var_info$glycan_structure <- c("Struct1", "Struct2", "Struct1")
+  exp <- summary_fixture()
+  rowData(exp)$peptide <- c("PEP1", "PEP2", "PEP3")
+  rowData(exp)$peptide_site <- c("N123", "N456", "N789")
+  rowData(exp)$glycan_structure <- summary_structures()[c(1, 2, 1)]
 
   # Count by structure (default when structure exists)
   res_auto <- summarize_experiment(exp)
@@ -80,11 +98,10 @@ test_that("summarize_experiment works for glycopeptides with count_struct", {
   # Modify so structure matters
   # Row 1: Struct1, H5N2, PEP1, N123
   # Row 2: Struct2, H5N2, PEP1, N123  <- Same composition/peptide/site different structure
-  exp$var_info <- exp$var_info[1:2, ]
-  exp$var_info$glycan_composition <- c("H5N2", "H5N2")
-  exp$var_info$glycan_structure <- c("Struct1", "Struct2")
-  exp$var_info$peptide <- c("PEP1", "PEP1")
-  exp$var_info$peptide_site <- c("N123", "N123")
+  exp <- exp[1:2, ]
+  rowData(exp)$glycan_structure <- summary_structures()
+  rowData(exp)$peptide <- c("PEP1", "PEP1")
+  rowData(exp)$peptide_site <- c("N123", "N123")
 
   res_struct <- summarize_experiment(exp, count_struct = TRUE)
   expect_equal(res_struct$n[res_struct$item == "total_glycopeptide"], 2) # Struct1 vs Struct2
@@ -94,27 +111,26 @@ test_that("summarize_experiment works for glycopeptides with count_struct", {
 })
 
 test_that("summarize_experiment works for glycoforms", {
-  exp <- create_test_exp_2()
-  exp$var_info$glycan_composition <- c("H5N2", "H5N2", "N3N2")
-  exp$var_info$protein <- c("PRO1", "PRO2", "PRO3")
-  exp$var_info$protein_site <- c("N123", "N456", "N789")
+  exp <- summary_fixture()
+  rowData(exp)$protein <- c("PRO1", "PRO2", "PRO3")
+  rowData(exp)$protein_site <- c(123L, 456L, 789L)
 
   res <- summarize_experiment(exp)
   expect_equal(res$n[res$item == "total_glycoform"], 3)
 })
 
 test_that("summarize_experiment works for proteins", {
-  exp <- create_test_exp_2()
-  exp$var_info$protein <- c("PRO1", "PRO2", "PRO1")
+  exp <- summary_fixture()
+  rowData(exp)$protein <- c("PRO1", "PRO2", "PRO1")
 
   res <- summarize_experiment(exp)
   expect_equal(res$n[res$item == "total_protein"], 2)
 })
 
 test_that("summarize_experiment works for glycosites", {
-  exp <- create_test_exp_2()
-  exp$var_info$protein <- c("PRO1", "PRO2", "PRO1")
-  exp$var_info$protein_site <- c("N123", "N456", "N123")
+  exp <- summary_fixture()
+  rowData(exp)$protein <- c("PRO1", "PRO2", "PRO1")
+  rowData(exp)$protein_site <- c(123L, 456L, 123L)
 
   res <- summarize_experiment(exp)
   expect_equal(res$n[res$item == "total_glycosite"], 2)
@@ -123,12 +139,10 @@ test_that("summarize_experiment works for glycosites", {
 
 test_that("summarize_experiment handles edge cases", {
   # Single row
-  exp <- create_test_exp_2()
-  exp$expr_mat <- exp$expr_mat[1, , drop = FALSE]
-  exp$var_info <- exp$var_info[1, ]
-  exp$var_info$glycan_composition <- "H5N2"
-  exp$var_info$peptide <- "PEP1"
-  exp$var_info$protein <- "PRO1"
+  exp <- summary_fixture()
+  exp <- exp[1, ]
+  rowData(exp)$peptide <- "PEP1"
+  rowData(exp)$protein <- "PRO1"
 
   res <- summarize_experiment(exp)
   expect_equal(res$n[res$item == "total_composition"], 1)
@@ -136,17 +150,19 @@ test_that("summarize_experiment handles edge cases", {
   expect_equal(res$n[res$item == "total_protein"], 1)
 
   # Zero rows
-  exp <- create_test_exp_2()
-  exp$expr_mat <- exp$expr_mat[integer(0), , drop = FALSE]
-  exp$var_info <- exp$var_info[integer(0), ]
-  exp$var_info$glycan_composition <- character(0)
+  exp <- summary_fixture()
+  exp <- exp[integer(0), ]
 
   res <- summarize_experiment(exp)
   expect_equal(res$n[res$item == "total_composition"], 0)
 
   # NA values
-  exp <- create_test_exp_2()
-  exp$var_info$glycan_composition <- c("H5N2", NA, "N3N2")
+  exp <- summary_fixture()
+  rowData(exp)$glycan_composition <- glyrepr::as_glycan_composition(c(
+    "H5N2",
+    NA,
+    "H6N2"
+  ))
   res <- summarize_experiment(exp)
   expect_equal(res$n[res$item == "total_composition"], 3)
 })
@@ -154,23 +170,23 @@ test_that("summarize_experiment handles edge cases", {
 test_that("summarize_experiment validates input", {
   expect_error(summarize_experiment("not_an_experiment"))
 
-  exp <- create_test_exp_2()
+  exp <- summary_fixture()
   expect_error(summarize_experiment(exp, count_struct = 123))
 })
 
 test_that("summarize_experiment calculates per_sample stats correctly", {
-  exp <- create_test_exp_2()
-  # 2 samples: S1, S2
-  # 3 variables: V1, V2, V3
-  exp$expr_mat <- matrix(c(10, NA, 20, 30, 40, NA), nrow = 3, ncol = 2)
-  colnames(exp$expr_mat) <- c("S1", "S2")
-  rownames(exp$expr_mat) <- c("V1", "V2", "V3")
-  exp$sample_info <- tibble::tibble(sample = c("S1", "S2"))
-  exp$var_info <- tibble::tibble(
-    variable = c("V1", "V2", "V3"),
-    glycan_composition = c("A", "B", "A"),
-    protein = c("P1", "P1", "P2"),
-    protein_site = c(1, 1, 2)
+  exp <- GlycoproteomicSE(
+    matrix(c(10, NA, 20, 30, 40, NA), nrow = 3, ncol = 2),
+    rowData = S4Vectors::DataFrame(
+      glycan_composition = glyrepr::as_glycan_composition(c(
+        "H5N2",
+        "H6N2",
+        "H5N2"
+      )),
+      protein = c("P1", "P1", "P2"),
+      protein_site = c(1L, 1L, 2L)
+    ),
+    metadata = list(glycan_type = "N")
   )
 
   res <- summarize_experiment(exp)

@@ -10,38 +10,26 @@ select_col(exp, ...)
 select_row(exp, ...)
 }
 \arguments{
-\item{exp}{An \code{\link[=experiment]{experiment()}} or \code{SummarizedExperiment} object.}
+\item{exp}{A \code{SummarizedExperiment} object.}
 
 \item{...}{<\code{\link[rlang:args_data_masking]{data-masking}}> Column names to select.
-If empty, all columns except the \code{sample} or \code{variable} column will be discarded.}
+If empty, all annotations on the selected axis are discarded.}
 }
 \value{
 An object of the same class as \code{exp}.
 }
 \description{
-These two functions provide a way to trimming down the sample or variable information tibble
-of an \code{\link[=experiment]{experiment()}} or \code{SummarizedExperiment} to only the columns of
-interest.
-
-The same syntax as \code{dplyr::select()} is used.
-For example, to get a new \code{\link[=experiment]{experiment()}} with only the "sample" and "group"
-columns in the sample information tibble,
-use \code{select_col(exp, group)}.
-Note that you don't need to (and you can't) explicitly select or deselect the
-\code{sample} column in \code{sample_info}.
-The same applies to the \code{variable} column in \code{var_info}.
-Whatever the selection expression is, the \code{sample} or \code{variable} column will always be kept.
+Keep selected columns in \code{colData(exp)} or \code{rowData(exp)} using
+\code{dplyr::select()} syntax. For example, \code{select_col(exp, group)} keeps only
+the \code{group} sample annotation. Dimension names are preserved automatically.
 }
 \section{Identifier columns}{
-
-For an \code{\link[=experiment]{experiment()}} object, \code{sample} is a physical column in
-\code{sample_info}, and \code{variable} is a physical column in \code{var_info}.
 
 For a \code{SummarizedExperiment}, sample and variable identifiers live in
 \code{colnames(exp)} and \code{rownames(exp)}, rather than in
 \code{\link[SummarizedExperiment:SummarizedExperiment-class]{SummarizedExperiment::colData()}} or \code{\link[SummarizedExperiment:SummarizedExperiment-class]{SummarizedExperiment::rowData()}}.
-Observation verbs expose \code{colnames(exp)} as a virtual \code{.sample} column, and
-variable verbs expose \code{rownames(exp)} as a virtual \code{.variable} column. These
+Column verbs expose \code{colnames(exp)} as a virtual \code{.sample} column, and
+row verbs expose \code{rownames(exp)} as a virtual \code{.variable} column. These
 dot-prefixed names distinguish dimension identifiers from regular metadata
 columns. After the operation, the virtual column is removed and its values
 are written back to the corresponding dimension names.

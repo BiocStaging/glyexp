@@ -1,22 +1,13 @@
 #' Select columns of the sample or variable information tibble
 #'
 #' @description
-#' These two functions provide a way to trimming down the sample or variable information tibble
-#' of an [experiment()] or `SummarizedExperiment` to only the columns of
-#' interest.
+#' Keep selected columns in `colData(exp)` or `rowData(exp)` using
+#' `dplyr::select()` syntax. For example, `select_col(exp, group)` keeps only
+#' the `group` sample annotation. Dimension names are preserved automatically.
 #'
-#' The same syntax as `dplyr::select()` is used.
-#' For example, to get a new [experiment()] with only the "sample" and "group"
-#' columns in the sample information tibble,
-#' use `select_col(exp, group)`.
-#' Note that you don't need to (and you can't) explicitly select or deselect the
-#'  `sample` column in `sample_info`.
-#' The same applies to the `variable` column in `var_info`.
-#' Whatever the selection expression is, the `sample` or `variable` column will always be kept.
-#'
-#' @param exp An [experiment()] or `SummarizedExperiment` object.
+#' @param exp A `SummarizedExperiment` object.
 #' @param ... <[`data-masking`][rlang::args_data_masking]> Column names to select.
-#'   If empty, all columns except the `sample` or `variable` column will be discarded.
+#'   If empty, all annotations on the selected axis are discarded.
 #'
 #' @return An object of the same class as `exp`.
 #'
@@ -34,8 +25,7 @@
 select_col <- function(exp, ...) {
   select_info_data(
     exp = exp,
-    info_field = "sample_info",
-    id_column = "sample",
+    id_column = ".sample",
     ...
   )
 }
@@ -46,31 +36,21 @@ select_col <- function(exp, ...) {
 select_row <- function(exp, ...) {
   select_info_data(
     exp = exp,
-    info_field = "var_info",
-    id_column = "variable",
+    id_column = ".variable",
     ...
   )
 }
 
 
 # Internal function that handles the common logic for both select_col and select_row
-select_info_data <- function(exp, info_field, id_column, ...) {
-  stopifnot(is_tidy_container(exp))
-  id_column <- tidy_id_column(exp, id_column)
+select_info_data <- function(exp, id_column, ...) {
+  info_field <- tidy_data_name(id_column)
 
   # Get original data and select it
-  original_data <- tidy_info_data(exp, info_field, id_column)
+  original_data <- tidy_info_data(exp, id_column)
   new_data <- select_data(original_data, info_field, id_column, ...)
 
-  if (methods::is(exp, "SummarizedExperiment")) {
-    return(update_se_info(exp, new_data, info_field, id_column))
-  }
-
-  # Create new experiment object
-  new_exp <- exp
-  new_exp[[info_field]] <- new_data
-
-  new_exp
+  update_se_info(exp, new_data, id_column)
 }
 
 select_data <- function(data, data_name, info_type, ...) {

@@ -22,7 +22,7 @@
       rename_col(se, .sample = group)
     Condition
       Error:
-      ! Column .sample in `sample_info` is reserved for dimension names.
+      ! Column .sample in `colData(exp)` is reserved for dimension names.
       i Choose a different metadata column name.
 
 ---
@@ -31,7 +31,7 @@
       rename_row(se, .variable = type)
     Condition
       Error:
-      ! Column .variable in `var_info` is reserved for dimension names.
+      ! Column .variable in `rowData(exp)` is reserved for dimension names.
       i Choose a different metadata column name.
 
 # trying to rename non-existing columns throws an error
@@ -40,7 +40,7 @@
       rename_col(exp, new_group = group2)
     Condition
       Error:
-      ! Column group2 not found in `sample_info`.
+      ! Column group2 not found in `colData(exp)`.
       i Available columns: group
 
 ---
@@ -49,22 +49,22 @@
       rename_row(exp, new_type = type2)
     Condition
       Error:
-      ! Column type2 not found in `var_info`.
+      ! Column type2 not found in `rowData(exp)`.
       i Available columns: type
 
-# trying to rename 'sample' or 'variable' columns throws an error
+# trying to rename '.sample' or '.variable' columns throws an error
 
     Code
-      rename_col(exp, new_sample = sample)
+      rename_col(exp, new_sample = .sample)
     Condition
       Error:
-      ! You could not rename the "sample" column in `sample_info`.
+      ! You could not rename the ".sample" column in `colData(exp)`.
 
 ---
 
     Code
-      rename_row(exp, new_variable = variable)
+      rename_row(exp, new_variable = .variable)
     Condition
       Error:
-      ! You could not rename the "variable" column in `var_info`.
+      ! You could not rename the ".variable" column in `rowData(exp)`.
 

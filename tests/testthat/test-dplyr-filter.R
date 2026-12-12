@@ -5,20 +5,20 @@
 # V3  3  6  9
 
 test_that("filtering works", {
-  exp <- create_test_exp(c("S1", "S2", "S3"), c("V1", "V2", "V3"))
+  exp <- create_test_se(c("S1", "S2", "S3"), c("V1", "V2", "V3"))
 
-  exp2 <- filter_col(exp, sample %in% c("S1", "S3"))
-  exp2 <- filter_row(exp2, variable %in% c("V1", "V2"))
+  exp2 <- filter_col(exp, .sample %in% c("S1", "S3"))
+  exp2 <- filter_row(exp2, .variable %in% c("V1", "V2"))
 
   # check expr_mat
   expected_expr_mat <- matrix(c(1, 2, 7, 8), nrow = 2)
   colnames(expected_expr_mat) <- c("S1", "S3")
   rownames(expected_expr_mat) <- c("V1", "V2")
-  expect_equal(exp2$expr_mat, expected_expr_mat)
-  # check sample_info
-  expect_equal(exp2$sample_info, create_sample_info(c("S1", "S3")))
-  # check var_info
-  expect_equal(exp2$var_info, create_var_info(c("V1", "V2")))
+  expect_equal(assay(exp2), expected_expr_mat)
+  # Check sample annotations
+  expect_equal(colData(exp2), colData(exp)[c(1, 3), , drop = FALSE])
+  # Check feature annotations
+  expect_equal(rowData(exp2), rowData(exp)[1:2, , drop = FALSE])
 })
 
 test_that("filter verbs support SummarizedExperiment", {
@@ -100,21 +100,21 @@ test_that("filtering SummarizedExperiment preserves duplicated-name positions", 
 
 
 test_that("filtering to no samples/variables results in an empty experiment", {
-  exp <- create_test_exp(c("S1", "S2", "S3"), c("V1", "V2", "V3"))
+  exp <- create_test_se(c("S1", "S2", "S3"), c("V1", "V2", "V3"))
 
-  exp_no_col <- filter_col(exp, sample == "bad")
-  expect_equal(ncol(exp_no_col$expr_mat), 0)
-  expect_equal(nrow(exp_no_col$sample_info), 0)
+  exp_no_col <- filter_col(exp, .sample == "bad")
+  expect_equal(ncol(assay(exp_no_col)), 0)
+  expect_equal(nrow(colData(exp_no_col)), 0)
 
-  exp_no_row <- filter_row(exp, variable == "bad")
+  exp_no_row <- filter_row(exp, .variable == "bad")
 
-  expect_equal(nrow(exp_no_row$expr_mat), 0)
-  expect_equal(nrow(exp_no_row$var_info), 0)
+  expect_equal(nrow(assay(exp_no_row)), 0)
+  expect_equal(nrow(rowData(exp_no_row)), 0)
 })
 
 
 test_that("filtering using non-existing columns raises an error", {
-  exp <- create_test_exp(c("S1", "S2", "S3"), c("V1", "V2", "V3"))
+  exp <- create_test_se(c("S1", "S2", "S3"), c("V1", "V2", "V3"))
 
   expect_snapshot(filter_col(exp, bad_column == 1), error = TRUE)
   expect_snapshot(filter_row(exp, bad_column == 1), error = TRUE)
@@ -122,67 +122,67 @@ test_that("filtering using non-existing columns raises an error", {
 
 
 test_that("filtering with one sample left", {
-  exp <- create_test_exp(c("S1", "S2", "S3"), c("V1", "V2", "V3"))
+  exp <- create_test_se(c("S1", "S2", "S3"), c("V1", "V2", "V3"))
 
-  exp2 <- filter_col(exp, sample == "S1")
+  exp2 <- filter_col(exp, .sample == "S1")
 
-  expect_equal(colnames(exp2$expr_mat), "S1")
+  expect_equal(colnames(assay(exp2)), "S1")
 })
 
 
 test_that("filtering with one variable left", {
-  exp <- create_test_exp(c("S1", "S2", "S3"), c("V1", "V2", "V3"))
+  exp <- create_test_se(c("S1", "S2", "S3"), c("V1", "V2", "V3"))
 
-  exp2 <- filter_row(exp, variable == "V1")
+  exp2 <- filter_row(exp, .variable == "V1")
 
-  expect_equal(rownames(exp2$expr_mat), "V1")
+  expect_equal(rownames(assay(exp2)), "V1")
 })
 
 
-test_that("other items in list are preserved", {
-  exp <- create_test_exp(c("S1", "S2", "S3"), c("V1", "V2", "V3"))
-  exp$something <- "haha"
+test_that("experiment metadata is preserved", {
+  exp <- create_test_se(c("S1", "S2", "S3"), c("V1", "V2", "V3"))
+  metadata(exp)$something <- "haha"
 
   exp2 <- filter_row(exp)
 
-  expect_equal(exp2$something, "haha")
+  expect_equal(metadata(exp2)$something, "haha")
 })
 
 
 test_that("preserve levels by default", {
-  exp <- create_test_exp(c("S1", "S2", "S3"), c("V1", "V2", "V3"))
-  exp$sample_info <- tibble::tibble(
-    sample = c("S1", "S2", "S3"),
+  exp <- create_test_se(c("S1", "S2", "S3"), c("V1", "V2", "V3"))
+  colData(exp) <- S4Vectors::DataFrame(
+    row.names = c("S1", "S2", "S3"),
     group = factor(c("A", "B", "C"), levels = c("A", "B", "C")),
     batch = factor(c("X", "Y", "Z"), levels = c("X", "Y", "Z"))
   )
 
   exp2 <- filter_col(exp, group %in% c("A", "B"))
 
-  expect_equal(levels(exp2$sample_info$group), c("A", "B", "C"))
-  expect_equal(levels(exp2$sample_info$batch), c("X", "Y", "Z"))
+  expect_equal(levels(colData(exp2)$group), c("A", "B", "C"))
+  expect_equal(levels(colData(exp2)$batch), c("X", "Y", "Z"))
 })
 
 
 test_that("setting .drop_levels to TRUE drops levels", {
-  exp <- create_test_exp(c("S1", "S2", "S3"), c("V1", "V2", "V3"))
-  exp$sample_info <- tibble::tibble(
-    sample = c("S1", "S2", "S3"),
+  exp <- create_test_se(c("S1", "S2", "S3"), c("V1", "V2", "V3"))
+  colData(exp) <- S4Vectors::DataFrame(
+    row.names = c("S1", "S2", "S3"),
     group = factor(c("A", "B", "C"), levels = c("A", "B", "C")),
     batch = factor(c("X", "Y", "Z"), levels = c("X", "Y", "Z"))
   )
 
   exp2 <- filter_col(exp, group %in% c("A", "B"), .drop_levels = TRUE)
 
-  expect_equal(levels(exp2$sample_info$group), c("A", "B"))
-  expect_equal(levels(exp2$sample_info$batch), c("X", "Y", "Z"))
+  expect_equal(levels(colData(exp2)$group), c("A", "B"))
+  expect_equal(levels(colData(exp2)$batch), c("X", "Y", "Z"))
 })
 
 
 test_that("drop levels for if_any selection in filter_col", {
-  exp <- create_test_exp(c("S1", "S2", "S3"), c("V1", "V2", "V3"))
-  exp$sample_info <- tibble::tibble(
-    sample = c("S1", "S2", "S3"),
+  exp <- create_test_se(c("S1", "S2", "S3"), c("V1", "V2", "V3"))
+  colData(exp) <- S4Vectors::DataFrame(
+    row.names = c("S1", "S2", "S3"),
     group = factor(c("A", "B", "C"), levels = c("A", "B", "C")),
     batch = factor(c("X", "Y", "Z"), levels = c("X", "Y", "Z"))
   )
@@ -193,21 +193,21 @@ test_that("drop levels for if_any selection in filter_col", {
     .drop_levels = TRUE
   )
 
-  expect_equal(levels(exp2$sample_info$group), "A")
-  expect_equal(levels(exp2$sample_info$batch), "X")
+  expect_equal(levels(colData(exp2)$group), "A")
+  expect_equal(levels(colData(exp2)$batch), "X")
 })
 
 
 test_that("drop levels only for referenced columns in filter_row", {
-  exp <- create_test_exp(c("S1", "S2", "S3"), c("V1", "V2", "V3"))
-  exp$var_info <- tibble::tibble(
-    variable = c("V1", "V2", "V3"),
+  exp <- create_test_se(c("S1", "S2", "S3"), c("V1", "V2", "V3"))
+  rowData(exp) <- S4Vectors::DataFrame(
+    row.names = c("V1", "V2", "V3"),
     type = factor(c("T1", "T2", "T3"), levels = c("T1", "T2", "T3")),
     class = factor(c("C1", "C2", "C3"), levels = c("C1", "C2", "C3"))
   )
 
   exp2 <- filter_row(exp, type %in% c("T1", "T2"), .drop_levels = TRUE)
 
-  expect_equal(levels(exp2$var_info$type), c("T1", "T2"))
-  expect_equal(levels(exp2$var_info$class), c("C1", "C2", "C3"))
+  expect_equal(levels(rowData(exp2)$type), c("T1", "T2"))
+  expect_equal(levels(rowData(exp2)$class), c("C1", "C2", "C3"))
 })

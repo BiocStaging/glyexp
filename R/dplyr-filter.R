@@ -1,7 +1,7 @@
 #' Filter samples or variables of an experiment
 #'
 #' @description
-#' Getting a subset of an [experiment()] or `SummarizedExperiment` by filtering
+#' Getting a subset of a `SummarizedExperiment` by filtering
 #' samples or variables.
 #'
 #' The same syntax as [dplyr::filter()] is used.
@@ -16,7 +16,7 @@
 #' when filtering on factor columns, unused levels can be dropped by setting
 #' `.drop_levels` to `TRUE`.
 #'
-#' @param exp An [experiment()] or `SummarizedExperiment` object.
+#' @param exp A `SummarizedExperiment` object.
 #' @param ... <[`data-masking`][rlang::args_data_masking]> Expression to filter samples or variables.
 #'   passed to [dplyr::filter()] internally.
 #' @param .drop_levels Logical. If `TRUE`, drop unused factor levels for columns
@@ -48,10 +48,7 @@
 filter_col <- function(exp, ..., .drop_levels = FALSE) {
   filter_info_data(
     exp = exp,
-    info_field = "sample_info",
-    id_column = "sample",
-    dim_name = "samples",
-    matrix_updater = function(mat, ids) mat[, ids, drop = FALSE],
+    id_column = ".sample",
     ...,
     .drop_levels = .drop_levels
   )
@@ -62,10 +59,7 @@ filter_col <- function(exp, ..., .drop_levels = FALSE) {
 filter_row <- function(exp, ..., .drop_levels = FALSE) {
   filter_info_data(
     exp = exp,
-    info_field = "var_info",
-    id_column = "variable",
-    dim_name = "variables",
-    matrix_updater = function(mat, ids) mat[ids, , drop = FALSE],
+    id_column = ".variable",
     ...,
     .drop_levels = .drop_levels
   )
@@ -74,45 +68,24 @@ filter_row <- function(exp, ..., .drop_levels = FALSE) {
 # Internal function that handles the common logic for both filter_col and filter_row
 filter_info_data <- function(
   exp,
-  info_field,
   id_column,
-  dim_name,
-  matrix_updater,
   ...,
   .drop_levels
 ) {
-  stopifnot(is_tidy_container(exp))
-  id_column <- tidy_id_column(exp, id_column)
+  info_field <- tidy_data_name(id_column)
 
   # Get original data and filter it
-  original_data <- tidy_info_data(exp, info_field, id_column)
+  original_data <- tidy_info_data(exp, id_column)
   quos <- rlang::enquos(...)
-  new_data <- try_filter(original_data, info_field, id_column, dim_name, quos)
+  new_data <- try_filter(original_data, info_field, id_column, quos)
   if (isTRUE(.drop_levels)) {
     new_data <- drop_filter_levels(new_data, original_data, quos)
   }
 
-  if (methods::is(exp, "SummarizedExperiment")) {
-    return(update_se_info(exp, new_data, info_field, id_column, subset = TRUE))
-  }
-
-  # Update the expression matrix using the provided updater function
-  new_ids <- new_data[[id_column]]
-  new_expr_mat <- matrix_updater(exp$expr_mat, new_ids)
-
-  # Create new experiment object
-  new_exp <- exp
-  new_exp[[info_field]] <- new_data
-  new_exp$expr_mat <- new_expr_mat
-
-  new_exp
+  update_se_info(exp, new_data, id_column, subset = TRUE)
 }
 
-try_filter <- function(data, data_type, id_column, dim_name, quos) {
-  # data: `sample_info` or `var_info`
-  # data_type: "sample_info" or "var_info", used in error messages
-  # dim_name: "samples" or "variables", used in error messages
-  # ...: arguments to pass to `dplyr::filter()`
+try_filter <- function(data, data_type, id_column, quos) {
   tryCatch(
     new_data <- dplyr::filter(data, !!!quos),
     error = function(e) {

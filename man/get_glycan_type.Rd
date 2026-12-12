@@ -7,8 +7,7 @@
 get_glycan_type(exp)
 }
 \arguments{
-\item{exp}{A \code{\link[=GlycomicSE]{GlycomicSE()}} or \code{\link[=GlycoproteomicSE]{GlycoproteomicSE()}} object. Legacy
-\code{\link[=experiment]{experiment()}} objects are also supported with a deprecation warning.}
+\item{exp}{A \code{\link[=GlycomicSE]{GlycomicSE()}} or \code{\link[=GlycoproteomicSE]{GlycoproteomicSE()}} object.}
 }
 \value{
 A character string giving the glycan type, or \code{NULL} if the metadata

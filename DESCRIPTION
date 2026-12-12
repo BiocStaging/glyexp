@@ -37,7 +37,6 @@ Imports:
     stringr,
     SummarizedExperiment,
     tibble,
-    tidyr,
     tidyselect,
     vctrs
 VignetteBuilder: knitr

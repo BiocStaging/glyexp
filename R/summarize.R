@@ -2,16 +2,15 @@
 #'
 #' This function summarizes the number of
 #' glycan compositions, glycan structures, glycopeptides, peptides,
-#' glycoforms, glycoproteins, and glycosites in an [experiment()],
-#' [GlycomicSE()], or [GlycoproteomicSE()].
+#' glycoforms, glycoproteins, and glycosites in a [GlycomicSE()]
+#' or [GlycoproteomicSE()].
 #'
 #' @details
 #' For SE objects, variable-axis IDs are represented internally as `.variable`.
 #' Ordinary `variable` and `sample` annotations are not used as identifiers.
 #' A `.variable` annotation is reserved and must be renamed before summarizing.
-#' Legacy experiment identifiers are unchanged.
 #'
-#' The following columns are required in the variable information tibble:
+#' The following columns are required in `rowData(x)`:
 #' - `composition`: `glycan_composition`
 #' - `structure`: `glycan_structure`
 #' - `peptide`: `peptide`
@@ -24,13 +23,13 @@
 #' You can use `count_struct` parameter to control how to count glycopeptides and glycoforms,
 #' either by glycan structures or by glycan compositions.
 #'
-#' @param x An [experiment()], [GlycomicSE()], or [GlycoproteomicSE()] object.
+#' @param x A [GlycomicSE()] or [GlycoproteomicSE()] object.
 #' @param count_struct For counting glycopeptides and glycoforms.
 #' whether to count the number of glycan structures or glycopeptides.
 #' If `TRUE`, glycopeptides or glycoforms bearing different glycan structures
 #' with the same glycan composition are counted as different ones.
 #' If not provided (NULL), defaults to `TRUE` if `glycan_structure` column exists
-#' in the variable information tibble, otherwise `FALSE`.
+#' in `rowData(x)`, otherwise `FALSE`.
 #'
 #' @importFrom tibble tibble
 #'
@@ -70,41 +69,31 @@ summarize_experiment <- function(x, count_struct = NULL) {
 #' @returns A list with `expr_mat`, `var_info`, and `is_gp`.
 #' @noRd
 .summarize_experiment_data <- function(x) {
-  if (.is_experiment(x)) {
-    return(list(
-      expr_mat = x$expr_mat,
-      var_info = x$var_info,
-      is_gp = x$meta_data$exp_type == "glycoproteomics"
-    ))
-  }
-
-  if (is_glycomic_se(x) || is_glycoproteomic_se(x)) {
-    .require_se()
-    expr_mat <- SummarizedExperiment::assay(x, 1)
-    row_data <- SummarizedExperiment::rowData(x)
-    col_data <- SummarizedExperiment::colData(x)
-    expr_mat <- .summarize_se_assay_with_dimnames(
-      expr_mat = expr_mat,
-      row_data = row_data,
-      col_data = col_data
+  if (!is_glycomic_se(x) && !is_glycoproteomic_se(x)) {
+    cli::cli_abort(
+      "{.arg x} must be a {.cls GlycomicSE} or {.cls GlycoproteomicSE}."
     )
-    var_info <- tibble::as_tibble(row_data)
-    check_reserved_tidy_columns(var_info, ".variable", "rowData(x)")
-    var_info <- tibble::add_column(
-      var_info,
-      .variable = rownames(expr_mat),
-      .before = 1
-    )
-
-    return(list(
-      expr_mat = expr_mat,
-      var_info = var_info,
-      is_gp = is_glycoproteomic_se(x)
-    ))
   }
+  expr_mat <- SummarizedExperiment::assay(x, 1)
+  row_data <- SummarizedExperiment::rowData(x)
+  col_data <- SummarizedExperiment::colData(x)
+  expr_mat <- .summarize_se_assay_with_dimnames(
+    expr_mat = expr_mat,
+    row_data = row_data,
+    col_data = col_data
+  )
+  var_info <- tibble::as_tibble(row_data)
+  check_reserved_tidy_columns(var_info, ".variable", "rowData(x)")
+  var_info <- tibble::add_column(
+    var_info,
+    .variable = rownames(expr_mat),
+    .before = 1
+  )
 
-  cli::cli_abort(
-    "{.arg x} must be an experiment, GlycomicSE, or GlycoproteomicSE."
+  list(
+    expr_mat = expr_mat,
+    var_info = var_info,
+    is_gp = is_glycoproteomic_se(x)
   )
 }
 
@@ -156,7 +145,7 @@ summarize_experiment <- function(x, count_struct = NULL) {
     count_struct <- has_struct
   } else if (count_struct && !has_struct) {
     cli::cli_abort(c(
-      "Column {.field glycan_structure} is not found in the variable information tibble.",
+      "Column {.field glycan_structure} is not found in `rowData(x)`.",
       "i" = "Please set {.arg count_struct} to {.val FALSE}."
     ))
   }

@@ -28,9 +28,9 @@ semi_join_row(exp, y, by = NULL, ...)
 anti_join_row(exp, y, by = NULL, ...)
 }
 \arguments{
-\item{exp}{An \code{\link[=experiment]{experiment()}} or \code{SummarizedExperiment} object.}
+\item{exp}{A \code{SummarizedExperiment} object.}
 
-\item{y}{A data frame to join to \code{sample_info} or \code{var_info}.}
+\item{y}{A data frame to join to \code{colData(exp)} or \code{rowData(exp)}.}
 
 \item{by}{A join specification created with \code{\link[dplyr:join_by]{dplyr::join_by()}}, or a
 character vector of variables to join by. See \code{\link[dplyr:mutate-joins]{dplyr::left_join()}} for details.}
@@ -44,7 +44,7 @@ information.
 }
 \description{
 These functions allow you to join additional data to the sample information
-or variable information of an \code{\link[=experiment]{experiment()}} or \code{SummarizedExperiment}.
+or variable information of a \code{SummarizedExperiment}.
 They work similarly to
 \code{\link[dplyr:mutate-joins]{dplyr::left_join()}}, \code{\link[dplyr:mutate-joins]{dplyr::inner_join()}}, \code{\link[dplyr:filter-joins]{dplyr::semi_join()}}, and
 \code{\link[dplyr:filter-joins]{dplyr::anti_join()}}, while keeping assay dimensions synchronized with the
@@ -64,14 +64,11 @@ new observations to the experiment.
 }
 \section{Identifier columns}{
 
-For an \code{\link[=experiment]{experiment()}} object, \code{sample} is a physical column in
-\code{sample_info}, and \code{variable} is a physical column in \code{var_info}.
-
 For a \code{SummarizedExperiment}, sample and variable identifiers live in
 \code{colnames(exp)} and \code{rownames(exp)}, rather than in
 \code{\link[SummarizedExperiment:SummarizedExperiment-class]{SummarizedExperiment::colData()}} or \code{\link[SummarizedExperiment:SummarizedExperiment-class]{SummarizedExperiment::rowData()}}.
-Observation verbs expose \code{colnames(exp)} as a virtual \code{.sample} column, and
-variable verbs expose \code{rownames(exp)} as a virtual \code{.variable} column. These
+Column verbs expose \code{colnames(exp)} as a virtual \code{.sample} column, and
+row verbs expose \code{rownames(exp)} as a virtual \code{.variable} column. These
 dot-prefixed names distinguish dimension identifiers from regular metadata
 columns. After the operation, the virtual column is removed and its values
 are written back to the corresponding dimension names.

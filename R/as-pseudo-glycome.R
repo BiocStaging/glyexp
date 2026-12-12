@@ -11,7 +11,7 @@
 #'
 #' @details
 #' **Aggregation behavior:**
-#' - If `glycan_structure` column exists in `var_info`, aggregation is done
+#' - If `glycan_structure` column exists in `rowData(exp)`, aggregation is done
 #'   by glycan structure (more specific)
 #' - Otherwise, aggregation is done by `glycan_composition`
 #' - Expression values are aggregated within each glycan group using the
@@ -37,21 +37,15 @@
 #' so the aggregation operation is not technically rigorous regardless of the
 #' method used. Use results with caution.
 #'
-#' @param exp A glycoproteomics [experiment()] or a [GlycoproteomicSE()].
+#' @param exp A [GlycoproteomicSE()].
 #' @param aggr_method Aggregation method to use. One of "sum", "mean", or
 #'   "median". Default is "sum". Note that glycopeptides can have different
 #'   ionization efficiencies, so none of these methods are technically rigorous.
 #' @param glycosite A named list specifying one glycosite for a
 #'   [GlycoproteomicSE()], with scalar `protein` and `protein_site` values.
-#'   Defaults to `NULL`, which includes all glycosites. Site-specific filtering
-#'   is not supported for legacy [experiment()] objects.
+#'   Defaults to `NULL`, which includes all glycosites.
 #'
-#' @return
-#' If `exp` is an [experiment()], a glycomics-type [experiment()] with
-#' aggregated expression values.
-#'
-#' If `exp` is a [GlycoproteomicSE()], a [GlycomicSE()] with aggregated
-#' expression values.
+#' @return A [GlycomicSE()] with aggregated expression values.
 #'
 #' The variable metadata will contain only `glycan_composition` and
 #' `glycan_structure` (if present in input) columns.
@@ -67,31 +61,11 @@ as_pseudo_glycome <- function(
   aggr_method = c("sum", "mean", "median"),
   glycosite = NULL
 ) {
-  # Validate input
-  is_glycoproteomic_se_input <- is_glycoproteomic_se(exp)
-  is_experiment_input <- .is_experiment(exp)
-  if (!is_experiment_input && !is_glycoproteomic_se_input) {
-    cli::cli_abort("{.arg exp} must be an experiment or GlycoproteomicSE.")
+  if (!is_glycoproteomic_se(exp)) {
+    cli::cli_abort("{.arg exp} must be a {.cls GlycoproteomicSE}.")
   }
-
-  # Validate and match aggregation method argument
   aggr_method <- rlang::arg_match(aggr_method)
-
-  if (is_glycoproteomic_se_input) {
-    return(.as_pseudo_glycome_glycoproteomic_se(
-      exp,
-      aggr_method,
-      glycosite
-    ))
-  }
-
-  if (!is.null(glycosite)) {
-    cli::cli_abort(
-      "{.arg glycosite} is only supported for a {.cls GlycoproteomicSE}."
-    )
-  }
-
-  .as_pseudo_glycome_experiment(exp, aggr_method)
+  .as_pseudo_glycome_glycoproteomic_se(exp, aggr_method, glycosite)
 }
 
 #' Convert a glycoproteomics experiment to pseudo-glycomes
@@ -151,45 +125,6 @@ as_pseudo_glycomes <- function(
   results
 }
 
-#' Convert an experiment to pseudo-glycome
-#'
-#' @param exp A glycoproteomics [experiment()].
-#' @param aggr_method Aggregation method to use.
-#' @returns A glycomics [experiment()].
-#' @noRd
-.as_pseudo_glycome_experiment <- function(exp, aggr_method) {
-  exp_type <- exp$meta_data$exp_type
-  if (exp_type != "glycoproteomics") {
-    cli::cli_abort(c(
-      "Input experiment must be a glycoproteomics experiment.",
-      "x" = "Experiment type is {.val {exp_type}}.",
-      "i" = "Use a glycoproteomics experiment created with {.code experiment(..., exp_type = 'glycoproteomics')}."
-    ))
-  }
-
-  pseudo_glycome <- .pseudo_glycome_data(
-    expr_mat = exp$expr_mat,
-    var_info = exp$var_info,
-    aggr_method = aggr_method,
-    scale = .pseudo_glycome_scale(exp$meta_data)
-  )
-
-  # Create new experiment
-  result <- .experiment(
-    expr_mat = pseudo_glycome$expr_mat,
-    sample_info = exp$sample_info,
-    var_info = pseudo_glycome$var_info,
-    exp_type = "glycomics",
-    glycan_type = exp$meta_data$glycan_type
-  )
-
-  result$meta_data <- exp$meta_data
-  result$meta_data$exp_type <- "glycomics"
-
-  # Standardize variable IDs
-  standardize_variable(result)
-}
-
 #' Convert a GlycoproteomicSE to pseudo-glycome
 #'
 #' @param exp A [GlycoproteomicSE()].
@@ -202,8 +137,6 @@ as_pseudo_glycomes <- function(
   aggr_method,
   glycosite = NULL
 ) {
-  .require_se()
-
   expr_mat <- SummarizedExperiment::assay(exp, 1)
   row_data <- SummarizedExperiment::rowData(exp)
   if (!is.null(glycosite)) {

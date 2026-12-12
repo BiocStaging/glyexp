@@ -2,17 +2,15 @@
 #'
 #' @description
 #' These two functions provide a way to rename columns in the sample or variable
-#' information of an [experiment()] or `SummarizedExperiment`.
+#' information of a `SummarizedExperiment`.
 #'
 #' The same syntax as `dplyr::rename()` is used.
 #' For example, to rename the "group" column in the sample information tibble to "condition",
 #' use `rename_col(exp, condition = group)`.
-#' Note that you can't rename the "sample" column in the sample information tibble,
-#' as well as the "variable" column in the variable information tibble.
-#' These two columns are used to link the sample or variable information tibble
-#' to the expression matrix.
+#' Rename ordinary annotations with these verbs. Use `mutate_col()` or
+#' `mutate_row()` to change the dimension names.
 #'
-#' @param exp An [experiment()] or `SummarizedExperiment` object.
+#' @param exp A `SummarizedExperiment` object.
 #' @param ... <[`data-masking`][rlang::args_data_masking]> Name pairs to rename.
 #'   Use `new_name = old_name` to rename columns.
 #'
@@ -33,8 +31,7 @@
 rename_col <- function(exp, ...) {
   rename_info_data(
     exp = exp,
-    info_field = "sample_info",
-    id_column = "sample",
+    id_column = ".sample",
     ...
   )
 }
@@ -44,30 +41,20 @@ rename_col <- function(exp, ...) {
 rename_row <- function(exp, ...) {
   rename_info_data(
     exp = exp,
-    info_field = "var_info",
-    id_column = "variable",
+    id_column = ".variable",
     ...
   )
 }
 
 # Internal function that handles the common logic for both rename_col and rename_row
-rename_info_data <- function(exp, info_field, id_column, ...) {
-  stopifnot(is_tidy_container(exp))
-  id_column <- tidy_id_column(exp, id_column)
+rename_info_data <- function(exp, id_column, ...) {
+  info_field <- tidy_data_name(id_column)
 
   # Get original data and rename it
-  original_data <- tidy_info_data(exp, info_field, id_column)
+  original_data <- tidy_info_data(exp, id_column)
   new_data <- rename_data(original_data, info_field, id_column, ...)
 
-  if (methods::is(exp, "SummarizedExperiment")) {
-    return(update_se_info(exp, new_data, info_field, id_column))
-  }
-
-  # Create new experiment object
-  new_exp <- exp
-  new_exp[[info_field]] <- new_data
-
-  new_exp
+  update_se_info(exp, new_data, id_column)
 }
 
 rename_data <- function(data, data_name, info_type, ...) {

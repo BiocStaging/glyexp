@@ -1,8 +1,7 @@
 #' Slice sample or variable information
 #'
 #' @description
-#' Slice the sample or variable information of an [experiment()] or
-#' `SummarizedExperiment`.
+#' Slice the sample or variable information of a `SummarizedExperiment`.
 #'
 #' These functions provide row-wise slicing operations similar to dplyr's slice functions.
 #' They select rows by position or based on values in specified columns,
@@ -15,7 +14,7 @@
 #' - `slice_max_col()` and `slice_max_row()`: Select rows with highest values
 #' - `slice_min_col()` and `slice_min_row()`: Select rows with lowest values
 #'
-#' @param exp An [experiment()] or `SummarizedExperiment` object.
+#' @param exp A `SummarizedExperiment` object.
 #' @param ... <[`data-masking`][rlang::args_data_masking]> For `slice_*()`,
 #'   integer row positions. For `slice_max()` and `slice_min()`, variables to
 #'   order by. Other arguments passed to the corresponding dplyr function.
@@ -60,9 +59,7 @@
 slice_col <- function(exp, ...) {
   slice_info_data(
     exp = exp,
-    info_field = "sample_info",
-    id_column = "sample",
-    matrix_updater = function(mat, ids) mat[, ids, drop = FALSE],
+    id_column = ".sample",
     slice_fun = dplyr::slice,
     ...
   )
@@ -73,9 +70,7 @@ slice_col <- function(exp, ...) {
 slice_row <- function(exp, ...) {
   slice_info_data(
     exp = exp,
-    info_field = "var_info",
-    id_column = "variable",
-    matrix_updater = function(mat, ids) mat[ids, , drop = FALSE],
+    id_column = ".variable",
     slice_fun = dplyr::slice,
     ...
   )
@@ -97,9 +92,7 @@ slice_head_col <- function(exp, n, prop) {
     c(
       list(
         exp = exp,
-        info_field = "sample_info",
-        id_column = "sample",
-        matrix_updater = function(mat, ids) mat[, ids, drop = FALSE],
+        id_column = ".sample",
         slice_fun = dplyr::slice_head
       ),
       args
@@ -123,9 +116,7 @@ slice_head_row <- function(exp, n, prop) {
     c(
       list(
         exp = exp,
-        info_field = "var_info",
-        id_column = "variable",
-        matrix_updater = function(mat, ids) mat[ids, , drop = FALSE],
+        id_column = ".variable",
         slice_fun = dplyr::slice_head
       ),
       args
@@ -149,9 +140,7 @@ slice_tail_col <- function(exp, n, prop) {
     c(
       list(
         exp = exp,
-        info_field = "sample_info",
-        id_column = "sample",
-        matrix_updater = function(mat, ids) mat[, ids, drop = FALSE],
+        id_column = ".sample",
         slice_fun = dplyr::slice_tail
       ),
       args
@@ -175,9 +164,7 @@ slice_tail_row <- function(exp, n, prop) {
     c(
       list(
         exp = exp,
-        info_field = "var_info",
-        id_column = "variable",
-        matrix_updater = function(mat, ids) mat[ids, , drop = FALSE],
+        id_column = ".variable",
         slice_fun = dplyr::slice_tail
       ),
       args
@@ -208,9 +195,7 @@ slice_sample_col <- function(exp, n, prop, weight_by = NULL, replace = FALSE) {
     c(
       list(
         exp = exp,
-        info_field = "sample_info",
-        id_column = "sample",
-        matrix_updater = function(mat, ids) mat[, ids, drop = FALSE],
+        id_column = ".sample",
         slice_fun = dplyr::slice_sample
       ),
       args
@@ -241,9 +226,7 @@ slice_sample_row <- function(exp, n, prop, weight_by = NULL, replace = FALSE) {
     c(
       list(
         exp = exp,
-        info_field = "var_info",
-        id_column = "variable",
-        matrix_updater = function(mat, ids) mat[ids, , drop = FALSE],
+        id_column = ".variable",
         slice_fun = dplyr::slice_sample
       ),
       args
@@ -279,9 +262,7 @@ slice_max_col <- function(
     c(
       list(
         exp = exp,
-        info_field = "sample_info",
-        id_column = "sample",
-        matrix_updater = function(mat, ids) mat[, ids, drop = FALSE],
+        id_column = ".sample",
         slice_fun = dplyr::slice_max
       ),
       args
@@ -317,9 +298,7 @@ slice_max_row <- function(
     c(
       list(
         exp = exp,
-        info_field = "var_info",
-        id_column = "variable",
-        matrix_updater = function(mat, ids) mat[ids, , drop = FALSE],
+        id_column = ".variable",
         slice_fun = dplyr::slice_max
       ),
       args
@@ -355,9 +334,7 @@ slice_min_col <- function(
     c(
       list(
         exp = exp,
-        info_field = "sample_info",
-        id_column = "sample",
-        matrix_updater = function(mat, ids) mat[, ids, drop = FALSE],
+        id_column = ".sample",
         slice_fun = dplyr::slice_min
       ),
       args
@@ -393,9 +370,7 @@ slice_min_row <- function(
     c(
       list(
         exp = exp,
-        info_field = "var_info",
-        id_column = "variable",
-        matrix_updater = function(mat, ids) mat[ids, , drop = FALSE],
+        id_column = ".variable",
         slice_fun = dplyr::slice_min
       ),
       args
@@ -406,17 +381,14 @@ slice_min_row <- function(
 # Internal function that handles the common logic for slice operations
 slice_info_data <- function(
   exp,
-  info_field,
   id_column,
-  matrix_updater,
   slice_fun,
   ...
 ) {
-  stopifnot(is_tidy_container(exp))
-  id_column <- tidy_id_column(exp, id_column)
+  info_field <- tidy_data_name(id_column)
 
   # Get original data and slice it
-  original_data <- tidy_info_data(exp, info_field, id_column)
+  original_data <- tidy_info_data(exp, id_column)
   new_data <- try_slice(
     original_data,
     ...,
@@ -425,20 +397,7 @@ slice_info_data <- function(
     slice_fun = slice_fun
   )
 
-  if (methods::is(exp, "SummarizedExperiment")) {
-    return(update_se_info(exp, new_data, info_field, id_column, subset = TRUE))
-  }
-
-  # Update the expression matrix using the new order
-  new_ids <- new_data[[id_column]]
-  new_expr_mat <- matrix_updater(exp$expr_mat, new_ids)
-
-  # Create new experiment object
-  new_exp <- exp
-  new_exp[[info_field]] <- new_data
-  new_exp$expr_mat <- new_expr_mat
-
-  new_exp
+  update_se_info(exp, new_data, id_column, subset = TRUE)
 }
 
 # Wrapper for dplyr slice functions that provides better error messages

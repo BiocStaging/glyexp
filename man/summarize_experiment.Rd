@@ -7,14 +7,14 @@
 summarize_experiment(x, count_struct = NULL)
 }
 \arguments{
-\item{x}{An \code{\link[=experiment]{experiment()}}, \code{\link[=GlycomicSE]{GlycomicSE()}}, or \code{\link[=GlycoproteomicSE]{GlycoproteomicSE()}} object.}
+\item{x}{A \code{\link[=GlycomicSE]{GlycomicSE()}} or \code{\link[=GlycoproteomicSE]{GlycoproteomicSE()}} object.}
 
 \item{count_struct}{For counting glycopeptides and glycoforms.
 whether to count the number of glycan structures or glycopeptides.
 If \code{TRUE}, glycopeptides or glycoforms bearing different glycan structures
 with the same glycan composition are counted as different ones.
 If not provided (NULL), defaults to \code{TRUE} if \code{glycan_structure} column exists
-in the variable information tibble, otherwise \code{FALSE}.}
+in \code{rowData(x)}, otherwise \code{FALSE}.}
 }
 \value{
 A tibble with columns \code{item} and \code{n}
@@ -35,16 +35,15 @@ For example, \code{composition_per_sample} is the average number of glycan compo
 \description{
 This function summarizes the number of
 glycan compositions, glycan structures, glycopeptides, peptides,
-glycoforms, glycoproteins, and glycosites in an \code{\link[=experiment]{experiment()}},
-\code{\link[=GlycomicSE]{GlycomicSE()}}, or \code{\link[=GlycoproteomicSE]{GlycoproteomicSE()}}.
+glycoforms, glycoproteins, and glycosites in a \code{\link[=GlycomicSE]{GlycomicSE()}}
+or \code{\link[=GlycoproteomicSE]{GlycoproteomicSE()}}.
 }
 \details{
 For SE objects, variable-axis IDs are represented internally as \code{.variable}.
 Ordinary \code{variable} and \code{sample} annotations are not used as identifiers.
 A \code{.variable} annotation is reserved and must be renamed before summarizing.
-Legacy experiment identifiers are unchanged.
 
-The following columns are required in the variable information tibble:
+The following columns are required in \code{rowData(x)}:
 \itemize{
 \item \code{composition}: \code{glycan_composition}
 \item \code{structure}: \code{glycan_structure}

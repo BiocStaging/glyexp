@@ -4,24 +4,21 @@
 #' Converts meaningless variable IDs (like "GP1", "V1") into meaningful,
 #' human-readable IDs based on the experiment type and available columns.
 #'
-#' The format of the new IDs depends on the `exp_type` if `format` is not specified:
-#' - `glycomics`: `{glycan_composition}`, e.g., "Hex(5)HexNAc(2)"
-#' - `glycoproteomics`: `{protein}-{protein_site}-{glycan_composition}`
-#' - `traitomics`: `{motif}` or `{trait}` depending on which column is present
-#' - `traitproteomics`: `{protein}-{protein_site}-{motif}` or `{protein}-{protein_site}-{trait}`
+#' The default format depends on the class of `exp`.
+#' - `GlycomicSE` uses `{glycan_composition}`.
+#' - `GlycoproteomicSE` uses `{protein}-{protein_site}-{glycan_composition}`.
 #'
 #' If duplicate IDs are generated (e.g., same composition with multiple PSMs),
 #' a unique integer suffix is appended using the `unique_suffix` pattern.
 #'
-#' @param exp An [experiment()], [GlycomicSE()], or [GlycoproteomicSE()].
+#' @param exp A [GlycomicSE()] or [GlycoproteomicSE()].
 #' @param format A format string specifying how to construct variable IDs.
 #'   Use `{column_name}` to insert annotation values. For SE objects,
 #'   `{.variable}` refers to the variable-axis ID and `{variable}` refers to an
 #'   ordinary `rowData` column, if present. A `.variable` annotation is reserved
-#'   and must be renamed before this operation. Legacy objects continue to use
-#'   `{variable}` for their IDs.
+#'   and must be renamed before this operation.
 #'   For example, `"{gene}-{glycan_composition}"` would produce "GENE1-Hex(5)".
-#'   If `NULL` (default), a sensible format is chosen based on `exp_type`.
+#'   If `NULL` (default), the class determines the format.
 #' @param unique_suffix A string pattern for making IDs unique when duplicates exist.
 #'   Must contain `{N}` which will be replaced with the numeric suffix (1, 2, 3...).
 #'   Default is `"-{N}"` which produces IDs like "Hex(5)-1", "Hex(5)-2".
@@ -30,48 +27,18 @@
 #'   preserved.
 #'
 #' @examples
-#' # Glycomics example
-#' expr_mat <- matrix(1:4, nrow = 2)
-#' rownames(expr_mat) <- c("V1", "V2")
-#' colnames(expr_mat) <- c("S1", "S2")
-#' sample_info <- tibble::tibble(sample = c("S1", "S2"))
-#' var_info <- tibble::tibble(
-#'   variable = c("V1", "V2"),
-#'   glycan_composition = glyrepr::glycan_composition(c(Hex = 5, HexNAc = 2))
-#' )
-#' exp <- experiment(expr_mat, sample_info, var_info,
-#'   exp_type = "glycomics", glycan_type = "N"
-#' )
-#' standardize_variable(exp)
-#'
-#' # Glycoproteomics example
-#' expr_mat <- matrix(1:4, nrow = 2)
-#' rownames(expr_mat) <- c("GP1", "GP2")
-#' colnames(expr_mat) <- c("S1", "S2")
-#' sample_info <- tibble::tibble(sample = c("S1", "S2"))
-#' var_info <- tibble::tibble(
-#'   variable = c("GP1", "GP2"),
-#'   protein = c("P12345", "P12345"),
-#'   protein_site = c(32L, 45L),
-#'   glycan_composition = glyrepr::glycan_composition(c(Hex = 5, HexNAc = 2))
-#' )
-#' exp <- experiment(expr_mat, sample_info, var_info,
-#'   exp_type = "glycoproteomics", glycan_type = "N"
-#' )
-#' standardize_variable(exp)
-#'
-#' # Custom format example
-#' standardize_variable(exp, format = "{protein}-{glycan_composition}")
+#' standardize_variable(real_experiment2[1:3, ])
+#' standardize_variable(real_experiment[1:3, ])
+#' standardize_variable(real_experiment[1:3, ], format = "{protein}-{glycan_composition}")
 #'
 #' @export
 standardize_variable <- function(exp, format = NULL, unique_suffix = "-{N}") {
-  is_legacy_experiment <- .is_experiment(exp)
   is_glycomic <- is_glycomic_se(exp)
   is_glycoproteomic <- is_glycoproteomic_se(exp)
 
-  if (!is_legacy_experiment && !is_glycomic && !is_glycoproteomic) {
+  if (!is_glycomic && !is_glycoproteomic) {
     cli::cli_abort(
-      "{.arg exp} must be an experiment, GlycomicSE, or GlycoproteomicSE."
+      "{.arg exp} must be a {.cls GlycomicSE} or {.cls GlycoproteomicSE}."
     )
   }
 
@@ -82,20 +49,14 @@ standardize_variable <- function(exp, format = NULL, unique_suffix = "-{N}") {
     )
   }
 
-  if (is_legacy_experiment) {
-    exp_type <- exp$meta_data$exp_type
-    var_info <- exp$var_info
-  } else {
-    .require_se()
-    exp_type <- if (is_glycomic) "glycomics" else "glycoproteomics"
-    var_info <- tibble::as_tibble(SummarizedExperiment::rowData(exp))
-    check_reserved_tidy_columns(var_info, ".variable", "rowData(exp)")
-    var_info <- tibble::add_column(
-      var_info,
-      .variable = rownames(exp),
-      .before = 1
-    )
-  }
+  exp_type <- if (is_glycomic) "glycomics" else "glycoproteomics"
+  var_info <- tibble::as_tibble(SummarizedExperiment::rowData(exp))
+  check_reserved_tidy_columns(var_info, ".variable", "rowData(exp)")
+  var_info <- tibble::add_column(
+    var_info,
+    .variable = rownames(exp),
+    .before = 1
+  )
 
   # Determine format if not provided
   if (is.null(format)) {
@@ -117,14 +78,7 @@ standardize_variable <- function(exp, format = NULL, unique_suffix = "-{N}") {
   # Ensure uniqueness by adding suffix if needed
   new_vars <- .ensure_unique(new_vars, unique_suffix)
 
-  if (is_legacy_experiment) {
-    # Update var_info and expr_mat
-    exp$var_info$variable <- new_vars
-    rownames(exp$expr_mat) <- new_vars
-  } else {
-    rownames(exp) <- new_vars
-  }
-
+  rownames(exp) <- new_vars
   exp
 }
 
@@ -171,33 +125,6 @@ standardize_variable <- function(exp, format = NULL, unique_suffix = "-{N}") {
         )
       }
       "{protein}-{protein_site}-{glycan_composition}"
-    },
-    "traitomics" = {
-      if ("motif" %in% colnames(var_info) && !all(is.na(var_info$motif))) {
-        "{motif}"
-      } else if ("trait" %in% colnames(var_info)) {
-        "{trait}"
-      } else {
-        cli::cli_abort(
-          "Either 'motif' or 'trait' column is required for traitomics experiments."
-        )
-      }
-    },
-    "traitproteomics" = {
-      if (!"protein_site" %in% colnames(var_info)) {
-        cli::cli_abort(
-          "protein_site column is required for traitproteomics experiments."
-        )
-      }
-      if ("motif" %in% colnames(var_info) && !all(is.na(var_info$motif))) {
-        "{protein}-{protein_site}-{motif}"
-      } else if ("trait" %in% colnames(var_info)) {
-        "{protein}-{protein_site}-{trait}"
-      } else {
-        cli::cli_abort(
-          "Either 'motif' or 'trait' column is required for traitproteomics experiments."
-        )
-      }
     },
     cli::cli_abort("exp_type '{exp_type}' is not supported.")
   )

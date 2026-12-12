@@ -1,8 +1,7 @@
 #' Arrange sample or variable information
 #'
 #' @description
-#' Arrange the sample or variable information of an [experiment()] or
-#' `SummarizedExperiment`.
+#' Arrange the sample or variable information of a `SummarizedExperiment`.
 #'
 #' The same syntax as `dplyr::arrange()` is used.
 #' For example, to arrange samples by the "group" column,
@@ -11,7 +10,7 @@
 #' with the `group` column,
 #' and then updates the expression matrix accordingly to match the new order.
 #'
-#' @param exp An [experiment()] or `SummarizedExperiment` object.
+#' @param exp A `SummarizedExperiment` object.
 #' @param ... <[`data-masking`][rlang::args_data_masking]> Variables to arrange by,
 #'   passed to `dplyr::arrange()` internally.
 #'
@@ -42,9 +41,7 @@ arrange_col <- function(exp, ...) {
   arrange_info_data(
     exp = exp,
     quos = quos,
-    info_field = "sample_info",
-    id_column = "sample",
-    matrix_updater = function(mat, ids) mat[, ids, drop = FALSE]
+    id_column = ".sample"
   )
 }
 
@@ -55,9 +52,7 @@ arrange_row <- function(exp, ...) {
   arrange_info_data(
     exp = exp,
     quos = quos,
-    info_field = "var_info",
-    id_column = "variable",
-    matrix_updater = function(mat, ids) mat[ids, , drop = FALSE]
+    id_column = ".variable"
   )
 }
 
@@ -65,31 +60,15 @@ arrange_row <- function(exp, ...) {
 arrange_info_data <- function(
   exp,
   quos,
-  info_field,
-  id_column,
-  matrix_updater
+  id_column
 ) {
-  stopifnot(is_tidy_container(exp))
-  id_column <- tidy_id_column(exp, id_column)
+  info_field <- tidy_data_name(id_column)
 
   # Get original data and arrange it
-  original_data <- tidy_info_data(exp, info_field, id_column)
+  original_data <- tidy_info_data(exp, id_column)
   new_data <- try_arrange(original_data, info_field, id_column, quos)
 
-  if (methods::is(exp, "SummarizedExperiment")) {
-    return(update_se_info(exp, new_data, info_field, id_column, subset = TRUE))
-  }
-
-  # Update the expression matrix using the new order
-  new_ids <- new_data[[id_column]]
-  new_expr_mat <- matrix_updater(exp$expr_mat, new_ids)
-
-  # Create new experiment object
-  new_exp <- exp
-  new_exp[[info_field]] <- new_data
-  new_exp$expr_mat <- new_expr_mat
-
-  new_exp
+  update_se_info(exp, new_data, id_column, subset = TRUE)
 }
 
 # Wrapper for dplyr::arrange() that provides better error messages

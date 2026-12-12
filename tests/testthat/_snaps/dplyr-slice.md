@@ -30,8 +30,8 @@
       slice_max_col(exp, order_by = bad_col, n = 1)
     Condition
       Error:
-      ! Column bad_col not found in `sample_info`.
-      i Available columns: sample and group
+      ! Column bad_col not found in `colData(exp)`.
+      i Available columns: .sample and group
 
 ---
 
@@ -39,6 +39,6 @@
       slice_min_row(exp, order_by = bad_col, n = 1)
     Condition
       Error:
-      ! Column bad_col not found in `var_info`.
-      i Available columns: variable and type
+      ! Column bad_col not found in `rowData(exp)`.
+      i Available columns: .variable and type
 

@@ -96,8 +96,8 @@ GlycomicSE <- function(abundance, ...) {
 #'
 #' @description
 #' `as_glycomic_se()` converts supported objects to a `GlycomicSE` object.
-#' Existing `GlycomicSE` objects have their component names synchronized. [experiment()] objects
-#' are first converted with [as_se()], and `SummarizedExperiment` objects are
+#' Existing `GlycomicSE` objects have their component names synchronized.
+#' Other `SummarizedExperiment` objects are
 #' reclassified after `GlycomicSE` validity checks pass. Missing `scale`
 #' metadata defaults to `"raw"`.
 #'
@@ -110,13 +110,8 @@ GlycomicSE <- function(abundance, ...) {
 #' `is_glycomic_se()` returns a logical value.
 #' @export
 as_glycomic_se <- function(x) {
-  .require_se()
-
   if (is_glycomic_se(x)) {
     return(.prepare_named_se(.default_scale(x)))
-  }
-  if (.is_experiment(x)) {
-    return(.GlycomicSE(.prepare_named_se(.default_scale(.as_se(x)))))
   }
 
   checkmate::assert_class(x, "SummarizedExperiment")
@@ -207,7 +202,7 @@ GlycoproteomicSE <- function(abundance, ...) {
 #' @description
 #' `as_glycoproteomic_se()` converts supported objects to a
 #' `GlycoproteomicSE` object. Existing objects have their component names
-#' synchronized. [experiment()] objects are first converted with [as_se()], and
+#' synchronized. Other
 #' `SummarizedExperiment` objects are reclassified after `GlycoproteomicSE`
 #' validity checks pass. Missing `scale` metadata defaults to `"raw"`.
 #'
@@ -222,13 +217,8 @@ GlycoproteomicSE <- function(abundance, ...) {
 #'
 #' @export
 as_glycoproteomic_se <- function(x) {
-  .require_se()
-
   if (is_glycoproteomic_se(x)) {
     return(.prepare_named_se(.default_scale(x)))
-  }
-  if (.is_experiment(x)) {
-    return(.GlycoproteomicSE(.prepare_named_se(.default_scale(.as_se(x)))))
   }
 
   checkmate::assert_class(x, "SummarizedExperiment")
@@ -282,6 +272,26 @@ methods::setMethod("show", "GlycoproteomicSE", function(object) {
   cli::cli_alert_info(metadata_msg)
 
   invisible(object)
+}
+
+# Helper function to get short type abbreviations like tibble
+get_col_type <- function(col) {
+  vctrs::vec_ptype_abbr(col)
+}
+
+# Helper function to format field names with types
+format_fields_with_types <- function(df) {
+  field_cols <- colnames(df)
+  if (length(field_cols) == 0) {
+    return("none")
+  }
+
+  formatted_fields <- purrr::map_chr(field_cols, function(col_name) {
+    col_type <- get_col_type(df[[col_name]])
+    paste0("{.field ", col_name, "} {.cls ", col_type, "}")
+  })
+
+  paste(formatted_fields, collapse = ", ")
 }
 
 #' Format metadata field names with type abbreviations
@@ -380,6 +390,27 @@ S4Vectors::setValidity2("GlycoproteomicSE", function(object) {
   se
 }
 
+#' Valid glycan type values
+#'
+#' @returns A character vector of valid `glycan_type` values.
+#' @noRd
+.valid_glycan_types <- function() {
+  c(
+    "N",
+    "O",
+    "O-GalNAc",
+    "O-Man",
+    "O-Fuc",
+    "O-GlcNAc",
+    "O-Glc",
+    "HMO",
+    "GSL",
+    "GAG",
+    "GPI",
+    "others"
+  )
+}
+
 #' Validate `glycan_type` metadata
 #'
 #' @param glycan_type The `glycan_type` metadata.
@@ -389,7 +420,7 @@ S4Vectors::setValidity2("GlycoproteomicSE", function(object) {
   if (is.null(glycan_type)) {
     return("metadata `glycan_type` must be provided")
   }
-  choices <- c(.valid_glycan_types(), "others")
+  choices <- .valid_glycan_types()
   if (glycan_type %in% choices) {
     NULL
   } else {

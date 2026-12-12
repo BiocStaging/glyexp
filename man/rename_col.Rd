@@ -10,7 +10,7 @@ rename_col(exp, ...)
 rename_row(exp, ...)
 }
 \arguments{
-\item{exp}{An \code{\link[=experiment]{experiment()}} or \code{SummarizedExperiment} object.}
+\item{exp}{A \code{SummarizedExperiment} object.}
 
 \item{...}{<\code{\link[rlang:args_data_masking]{data-masking}}> Name pairs to rename.
 Use \code{new_name = old_name} to rename columns.}
@@ -20,26 +20,21 @@ An object of the same class as \code{exp}.
 }
 \description{
 These two functions provide a way to rename columns in the sample or variable
-information of an \code{\link[=experiment]{experiment()}} or \code{SummarizedExperiment}.
+information of a \code{SummarizedExperiment}.
 
 The same syntax as \code{dplyr::rename()} is used.
 For example, to rename the "group" column in the sample information tibble to "condition",
 use \code{rename_col(exp, condition = group)}.
-Note that you can't rename the "sample" column in the sample information tibble,
-as well as the "variable" column in the variable information tibble.
-These two columns are used to link the sample or variable information tibble
-to the expression matrix.
+Rename ordinary annotations with these verbs. Use \code{mutate_col()} or
+\code{mutate_row()} to change the dimension names.
 }
 \section{Identifier columns}{
-
-For an \code{\link[=experiment]{experiment()}} object, \code{sample} is a physical column in
-\code{sample_info}, and \code{variable} is a physical column in \code{var_info}.
 
 For a \code{SummarizedExperiment}, sample and variable identifiers live in
 \code{colnames(exp)} and \code{rownames(exp)}, rather than in
 \code{\link[SummarizedExperiment:SummarizedExperiment-class]{SummarizedExperiment::colData()}} or \code{\link[SummarizedExperiment:SummarizedExperiment-class]{SummarizedExperiment::rowData()}}.
-Observation verbs expose \code{colnames(exp)} as a virtual \code{.sample} column, and
-variable verbs expose \code{rownames(exp)} as a virtual \code{.variable} column. These
+Column verbs expose \code{colnames(exp)} as a virtual \code{.sample} column, and
+row verbs expose \code{rownames(exp)} as a virtual \code{.variable} column. These
 dot-prefixed names distinguish dimension identifiers from regular metadata
 columns. After the operation, the virtual column is removed and its values
 are written back to the corresponding dimension names.

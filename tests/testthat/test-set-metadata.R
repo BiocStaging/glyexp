@@ -21,7 +21,7 @@ for (class_name in c("GlycomicSE", "GlycoproteomicSE")) {
       expect_identical(S4Vectors::metadata(result)$source, "test")
       expect_identical(get_glycan_type(result), "N")
     }
-    for (type in c(.valid_glycan_types(), "others")) {
+    for (type in .valid_glycan_types()) {
       result <- set_glycan_type(exp, type)
       expect_identical(get_glycan_type(result), type)
       expect_identical(class(result), class(exp))
@@ -68,16 +68,4 @@ test_that("metadata setters reject unsupported inputs", {
     expect_error(set_scale(exp, "raw"), "GlycomicSE")
     expect_error(set_glycan_type(exp, "N"), "GlycomicSE")
   }
-  expect_error(set_scale(create_test_exp("S1", "V1"), "raw"), "GlycomicSE")
-})
-
-test_that("set_glycan_type preserves deprecated legacy support", {
-  exp <- create_test_exp("S1", "V1")
-  withr::local_options(lifecycle_verbosity = "warning")
-  expect_warning(
-    result <- set_glycan_type(exp, "O-GalNAc"),
-    class = "lifecycle_warning_deprecated"
-  )
-  expect_identical(result$meta_data$glycan_type, "O-GalNAc")
-  expect_identical(class(result), class(exp))
 })

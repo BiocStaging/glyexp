@@ -188,17 +188,6 @@ test_that("as_glycomic_se coerces supported inputs", {
   )
 
   expect_identical(as_glycomic_se(glycomic_se), glycomic_se)
-
-  exp <- experiment(
-    abundance,
-    var_info = tibble::tibble(
-      variable = rownames(abundance),
-      glycan_composition = rep(glyrepr::glycan_composition(c(Hex = 1)), 2)
-    ),
-    exp_type = "glycomics",
-    glycan_type = "N"
-  )
-  expect_s4_class(as_glycomic_se(exp), "GlycomicSE")
 })
 
 test_that("as_glycomic_se validates input schema", {
@@ -308,19 +297,6 @@ test_that("as_glycoproteomic_se coerces supported inputs", {
     as_glycoproteomic_se(glycoproteomic_se),
     glycoproteomic_se
   )
-
-  exp <- experiment(
-    abundance,
-    var_info = tibble::tibble(
-      variable = rownames(abundance),
-      protein = c("P1", "P2"),
-      protein_site = c(10L, 20L),
-      glycan_composition = rep(glyrepr::glycan_composition(c(Hex = 1)), 2)
-    ),
-    exp_type = "glycoproteomics",
-    glycan_type = "N"
-  )
-  expect_s4_class(as_glycoproteomic_se(exp), "GlycoproteomicSE")
 })
 
 test_that("as_glycoproteomic_se validates input schema", {
@@ -448,14 +424,9 @@ test_that("logx coordinates survive coercion and serialization unchanged", {
       rowData = row_data,
       metadata = list(glycan_type = "N", scale = "logx")
     )
-    legacy <- from_se(
-      se,
-      exp_type = if (kind == "comic") "glycomics" else "glycoproteomics"
-    )
     copies <- list(
       coerce(se),
       coerce(as(se, "SummarizedExperiment")),
-      coerce(legacy),
       unserialize(serialize(se, NULL))
     )
     for (copy in copies) {

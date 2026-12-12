@@ -59,3 +59,15 @@ for (class_name in c("GlycomicSE", "GlycoproteomicSE")) {
     }
   )
 }
+
+test_that("tidy verbs reject lists and bare matrices", {
+  for (input in list(list(), matrix(1:4, 2))) {
+    expect_error(filter_col(input, group == "A"), "SummarizedExperiment")
+    expect_error(mutate_row(input, label = 1), "SummarizedExperiment")
+    expect_error(select_col(input), "SummarizedExperiment")
+    expect_error(arrange_row(input), "SummarizedExperiment")
+    expect_error(rename_col(input), "SummarizedExperiment")
+    expect_error(slice_row(input, 1), "SummarizedExperiment")
+    expect_error(left_join_row(input, data.frame()), "SummarizedExperiment")
+  }
+})

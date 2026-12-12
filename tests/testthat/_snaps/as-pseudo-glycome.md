@@ -17,11 +17,11 @@
 ---
 
     Code
-      as_pseudo_glycome(create_test_gp_exp(), glycosite = list(protein = "P1",
+      as_pseudo_glycome(real_experiment2, glycosite = list(protein = "P1",
         protein_site = 1L))
     Condition
       Error in `as_pseudo_glycome()`:
-      ! `glycosite` is only supported for a <GlycoproteomicSE>.
+      ! `exp` must be a <GlycoproteomicSE>.
 
 ---
 
@@ -34,7 +34,7 @@
 ---
 
     Code
-      as_pseudo_glycomes(create_test_gp_exp())
+      as_pseudo_glycomes(real_experiment2)
     Condition
       Error in `as_pseudo_glycomes()`:
       ! `exp` must be a <GlycoproteomicSE>.

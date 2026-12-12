@@ -28,7 +28,7 @@
 # relationship parameter is locked to many-to-one
 
     Code
-      left_join_col(exp, extra_info, by = "sample", relationship = "one-to-one")
+      left_join_col(exp, extra_info, by = ".sample", relationship = "one-to-one")
     Condition
       Error:
       ! The `relationship` parameter is locked to "many-to-one".
@@ -37,7 +37,7 @@
 ---
 
     Code
-      inner_join_row(exp, extra_info, by = "variable", relationship = "one-to-many")
+      inner_join_row(exp, extra_info, by = ".variable", relationship = "one-to-many")
     Condition
       Error:
       ! The `relationship` parameter is locked to "many-to-one".
@@ -46,7 +46,7 @@
 # join detects many-to-many relationships
 
     Code
-      left_join_col(exp, extra_info, by = "sample")
+      left_join_col(exp, extra_info, by = ".sample")
     Condition
       Error:
       ! Each row in `x` must match at most 1 row in `y`. i Row 1 of `x` matches multiple rows in `y`.
@@ -54,8 +54,8 @@
 # join with missing columns throws informative error
 
     Code
-      left_join_col(exp, extra_info, by = "sample")
+      left_join_col(exp, extra_info, by = ".sample")
     Condition
       Error:
-      ! Join columns in `y` must be present in the data. x Problem with `sample`.
+      ! Join columns in `y` must be present in the data. x Problem with `.sample`.
 

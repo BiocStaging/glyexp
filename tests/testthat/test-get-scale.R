@@ -29,5 +29,5 @@ test_that("get_scale rejects unsupported inputs", {
     get_scale(SummarizedExperiment::SummarizedExperiment()),
     "GlycomicSE"
   )
-  expect_error(get_scale(create_test_exp("S1", "V1")), "GlycomicSE")
+  expect_error(get_scale(list()), "GlycomicSE")
 })

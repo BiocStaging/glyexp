@@ -12,5 +12,4 @@
 ^doc$
 ^Meta$
 ^data-raw$
-^man-roxygen$
 ^\.git$

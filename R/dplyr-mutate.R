@@ -1,8 +1,7 @@
 #' Mutate sample or variable information
 #'
 #' @description
-#' Mutate the sample or variable information of an [experiment()] or
-#' `SummarizedExperiment`.
+#' Mutate the sample or variable information of a `SummarizedExperiment`.
 #'
 #' The same syntax as `dplyr::mutate()` is used.
 #' For example, to add a new column to the sample information tibble,
@@ -14,21 +13,18 @@
 #' otherwise, an error is thrown.
 #' The assay column names or row names will be updated accordingly.
 #'
-#' @param exp An [experiment()] or `SummarizedExperiment` object.
+#' @param exp A `SummarizedExperiment` object.
 #' @param ... <[`data-masking`][rlang::args_data_masking]> Name-value pairs,
 #'   passed to `dplyr::mutate()` internally.
 #'
 #' @return An object of the same class as `exp`.
 #'
 #' @section Identifier columns:
-#' For an [experiment()] object, `sample` is a physical column in
-#' `sample_info`, and `variable` is a physical column in `var_info`.
-#'
 #' For a `SummarizedExperiment`, sample and variable identifiers live in
 #' `colnames(exp)` and `rownames(exp)`, rather than in
 #' [SummarizedExperiment::colData()] or [SummarizedExperiment::rowData()].
-#' Observation verbs expose `colnames(exp)` as a virtual `.sample` column, and
-#' variable verbs expose `rownames(exp)` as a virtual `.variable` column. These
+#' Column verbs expose `colnames(exp)` as a virtual `.sample` column, and
+#' row verbs expose `rownames(exp)` as a virtual `.variable` column. These
 #' dot-prefixed names distinguish dimension identifiers from regular metadata
 #' columns. After the operation, the virtual column is removed and its values
 #' are written back to the corresponding dimension names.
@@ -75,13 +71,7 @@ mutate_col <- function(exp, ...) {
   mutate_info_data(
     exp = exp,
     quos = quos,
-    info_type = "sample",
-    info_field = "sample_info",
-    id_column = "sample",
-    matrix_dimnames_setter = function(mat, new_names) {
-      colnames(mat) <- new_names
-      mat
-    }
+    id_column = ".sample"
   )
 }
 
@@ -93,13 +83,7 @@ mutate_row <- function(exp, ...) {
   mutate_info_data(
     exp = exp,
     quos = quos,
-    info_type = "variable",
-    info_field = "var_info",
-    id_column = "variable",
-    matrix_dimnames_setter = function(mat, new_names) {
-      rownames(mat) <- new_names
-      mat
-    }
+    id_column = ".variable"
   )
 }
 
@@ -108,16 +92,12 @@ mutate_row <- function(exp, ...) {
 mutate_info_data <- function(
   exp,
   quos,
-  info_type,
-  info_field,
-  id_column,
-  matrix_dimnames_setter
+  id_column
 ) {
-  stopifnot(is_tidy_container(exp))
-  id_column <- tidy_id_column(exp, id_column)
+  info_field <- tidy_data_name(id_column)
 
   # Get original data and mutate it
-  original_data <- tidy_info_data(exp, info_field, id_column)
+  original_data <- tidy_info_data(exp, id_column)
   new_data <- try_mutate(original_data, info_field, id_column, quos)
 
   # Check if the ID column was modified
@@ -132,26 +112,9 @@ mutate_info_data <- function(
         call = NULL
       )
     }
-    # Update matrix dimnames
-    if (.is_experiment(exp)) {
-      new_expr_mat <- matrix_dimnames_setter(exp$expr_mat, new_ids)
-    }
-  } else {
-    if (.is_experiment(exp)) {
-      new_expr_mat <- exp$expr_mat
-    }
   }
 
-  if (methods::is(exp, "SummarizedExperiment")) {
-    return(update_se_info(exp, new_data, info_field, id_column))
-  }
-
-  # Create new experiment object
-  new_exp <- exp
-  new_exp[[info_field]] <- new_data
-  new_exp$expr_mat <- new_expr_mat
-
-  new_exp
+  update_se_info(exp, new_data, id_column)
 }
 
 # Wrapper for dplyr::mutate() that provides better error messages

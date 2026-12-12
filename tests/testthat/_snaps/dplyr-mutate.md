@@ -40,8 +40,8 @@
       mutate_col(exp, new_col = bad_col)
     Condition
       Error:
-      ! Column bad_col not found in `sample_info`.
-      i Available columns: sample and group
+      ! Column bad_col not found in `colData(exp)`.
+      i Available columns: .sample and group
 
 ---
 
@@ -49,22 +49,22 @@
       mutate_row(exp, new_col = bad_col)
     Condition
       Error:
-      ! Column bad_col not found in `var_info`.
-      i Available columns: variable and type
+      ! Column bad_col not found in `rowData(exp)`.
+      i Available columns: .variable and type
 
-# trying to mutate 'sample' with duplicated values raises an error
-
-    Code
-      mutate_col(exp, sample = 1)
-    Condition
-      Error:
-      ! Column sample in `sample_info` must be unique.
-
-# trying to mutate 'variable' with duplicated values raises an error
+# trying to mutate '.sample' with duplicated values raises an error
 
     Code
-      mutate_row(exp, variable = 1)
+      mutate_col(exp, .sample = 1)
     Condition
       Error:
-      ! Column variable in `var_info` must be unique.
+      ! Column .sample in `colData(exp)` must be unique.
+
+# trying to mutate '.variable' with duplicated values raises an error
+
+    Code
+      mutate_row(exp, .variable = 1)
+    Condition
+      Error:
+      ! Column .variable in `rowData(exp)` must be unique.
 

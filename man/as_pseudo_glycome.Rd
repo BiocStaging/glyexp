@@ -11,7 +11,7 @@ as_pseudo_glycome(
 )
 }
 \arguments{
-\item{exp}{A glycoproteomics \code{\link[=experiment]{experiment()}} or a \code{\link[=GlycoproteomicSE]{GlycoproteomicSE()}}.}
+\item{exp}{A \code{\link[=GlycoproteomicSE]{GlycoproteomicSE()}}.}
 
 \item{aggr_method}{Aggregation method to use. One of "sum", "mean", or
 "median". Default is "sum". Note that glycopeptides can have different
@@ -19,15 +19,10 @@ ionization efficiencies, so none of these methods are technically rigorous.}
 
 \item{glycosite}{A named list specifying one glycosite for a
 \code{\link[=GlycoproteomicSE]{GlycoproteomicSE()}}, with scalar \code{protein} and \code{protein_site} values.
-Defaults to \code{NULL}, which includes all glycosites. Site-specific filtering
-is not supported for legacy \code{\link[=experiment]{experiment()}} objects.}
+Defaults to \code{NULL}, which includes all glycosites.}
 }
 \value{
-If \code{exp} is an \code{\link[=experiment]{experiment()}}, a glycomics-type \code{\link[=experiment]{experiment()}} with
-aggregated expression values.
-
-If \code{exp} is a \code{\link[=GlycoproteomicSE]{GlycoproteomicSE()}}, a \code{\link[=GlycomicSE]{GlycomicSE()}} with aggregated
-expression values.
+A \code{\link[=GlycomicSE]{GlycomicSE()}} with aggregated expression values.
 
 The variable metadata will contain only \code{glycan_composition} and
 \code{glycan_structure} (if present in input) columns.
@@ -44,7 +39,7 @@ by glycans to simulate glycome data when real glycome is unavailable.
 \details{
 \strong{Aggregation behavior:}
 \itemize{
-\item If \code{glycan_structure} column exists in \code{var_info}, aggregation is done
+\item If \code{glycan_structure} column exists in \code{rowData(exp)}, aggregation is done
 by glycan structure (more specific)
 \item Otherwise, aggregation is done by \code{glycan_composition}
 \item Expression values are aggregated within each glycan group using the

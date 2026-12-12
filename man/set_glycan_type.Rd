@@ -7,8 +7,7 @@
 set_glycan_type(exp, value)
 }
 \arguments{
-\item{exp}{A \code{\link[=GlycomicSE]{GlycomicSE()}} or \code{\link[=GlycoproteomicSE]{GlycoproteomicSE()}} object. Legacy
-\code{\link[=experiment]{experiment()}} objects are also supported with a deprecation warning.}
+\item{exp}{A \code{\link[=GlycomicSE]{GlycomicSE()}} or \code{\link[=GlycoproteomicSE]{GlycoproteomicSE()}} object.}
 
 \item{value}{A glycan type: \code{"N"}, \code{"O"}, \code{"O-GalNAc"}, \code{"O-Man"},
 \code{"O-Fuc"}, \code{"O-GlcNAc"}, \code{"O-Glc"}, \code{"HMO"}, \code{"GSL"}, \code{"GAG"},
