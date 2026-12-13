@@ -1,133 +1,162 @@
 ---
 title: "Creating Experiments"
-output: rmarkdown::html_vignette
+author: "Bin Fu"
+date: "2026-12-13"
+output:
+    BiocStyle::html_document:
+        toc: true
+        toc_depth: 2
 vignette: >
-  %\VignetteIndexEntry{Creating Experiments}
-  %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteEncoding{UTF-8}
+    %\VignetteIndexEntry{Creating Experiments}
+    %\VignetteEngine{knitr::rmarkdown}
+    %\VignetteEncoding{UTF-8}
 ---
 
-```{r, include = FALSE}
-knitr::opts_chunk$set(
-  collapse = TRUE,
-  comment = "#>"
-)
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
-This vignette describes how to create an experiment object from scratch.
+## Introduction
 
-> **Note:** If you're using `glyread` to import your data,
-sample information is already handled, and you can focus on understanding the structure.
+A glycomics study often starts with a matrix of measured abundances
+and two annotation tables. This example constructs a `GlycomicSE` from
+these components and checks that each measurement is linked to the right
+sample and glycan. The result can be passed to Bioconductor functions
+that accept a `SummarizedExperiment`.
 
-```{r setup, include = FALSE}
+## Installation
+
+Once `glyexp` is available in your Bioconductor version, install it with
+`BiocManager`. The [package website](https://glycoverse.github.io/glyexp/)
+also provides installation instructions for the current GitHub release.
+
+```{r install, eval=FALSE}
+if (!requireNamespace("BiocManager", quietly = TRUE)) {
+    install.packages("BiocManager")
+}
+BiocManager::install("glyexp")
+```
+
+```{r load}
 library(glyexp)
-library(glyrepr)
-library(tibble)
-library(S4Vectors)
 ```
 
-## Required Components
+## Describe the samples
 
-Creating an experiment object requires three key components:
+Use a `DataFrame` with one row per sample. Give each sample a unique
+identifier and store shared labels such as condition and batch in columns.
+Here the sample table arrives in a different order from the assay.
 
-- **Expression Matrix**: Numeric data with variables as rows and samples as columns
-- **Sample Information**: A `DataFrame` containing sample metadata (groups, batches, etc.)
-- **Variable Information**: A `DataFrame` describing variables (proteins, peptides, glycan compositions, etc.)
-
-Now let's make a glycomic experiment together.
-
-## Step 1: Sample Information (Column Data)
-
-The sample information table records metadata for each sample.
-Conditions, groupings, batches...
-Anything describe your samples can be put here.
-
-We recommend you at least include a `group` column as a factor for your conditions,
-which will be used throughout `glyclean`, `glystats`, and `glyvis`.
-
-Let's build our sample information table:
-
-```{r}
-col_data <- DataFrame(
-  group = factor(c("A", "A", "A", "B", "B", "B"), levels = c("A", "B")),
-  batch = factor(c(1, 2, 1, 2, 1, 2), levels = c(1, 2)),
-  row.names = c("S1", "S2", "S3", "S4", "S5", "S6")
+```{r sample-table}
+samples <- S4Vectors::DataFrame(
+    group = factor(c("B", "A", "A", "B")),
+    batch = factor(c(1, 1, 2, 2)),
+    row.names = c("S3", "S1", "S2", "S4")
 )
-col_data
+samples
 ```
 
-## Step 2: Variable Information (Row Data)
+## Describe the glycans
 
-The variable information table describes what each measurement represents.
-If you use the `glyread` package, the variable information table will be automatically generated.
-You can also provide your own variable information table.
+Every glycomics row needs a `glycan_composition` vector. The example
+below uses three O-linked glycans. When structures are available,
+store them in an optional `glycan_structure` vector.
 
-For `GlycomicSE`, at least the following columns should be present:
-
-- **`glycan_composition`**: Required. Glycan composition as a `glyrepr::glycan_composition()` object
-
-For `GlycoproteomicSE`, at least the following columns should be present:
-
-- **`protein`**: Required. UniProt accession (character)
-- **`protein_site`**: Required. Glycosylation site position on the protein (integer)
-- **`glycan_composition`**: Required. Glycan composition as a `glyrepr::glycan_composition()` object
-
-If glycan structures are available, an additional `glycan_structure` column as a `glyrepr::glycan_structure()`
-object can also be provided in the data frame.
-
-Let's create our variable information table:
-
-```{r}
-row_data <- DataFrame(
-  glycan_composition = glyrepr::glycan_composition(
-    c(GalNAc = 1),
-    c(Gal = 1, GalNAc = 1),
-    c(Gal = 1, GalNAc = 1, GlcNAc = 1)
-  ),
-  glycan_structure = glyrepr::as_glycan_structure(c(
-    "GalNAc(a1-",
-    "Gal(b1-3)GalNAc(a1-",
-    "Gal(b1-3)[GlcNAc(a1-6)]GalNAc(a1-"
-  )),
-  row.names = c("V1", "V2", "V3")
+```{r glycan-table}
+glycans <- S4Vectors::DataFrame(
+    glycan_composition = glyrepr::glycan_composition(
+        c(GalNAc = 1),
+        c(Gal = 1, GalNAc = 1),
+        c(Gal = 1, GalNAc = 1, GlcNAc = 1)
+    ),
+    glycan_structure = glyrepr::as_glycan_structure(c(
+        "GalNAc(a1-",
+        "Gal(b1-3)GalNAc(a1-",
+        "Gal(b1-3)[GlcNAc(b1-6)]GalNAc(a1-"
+    )),
+    row.names = c("G1", "G2", "G3")
 )
-row_data
+glycans
 ```
 
-## Step 3: Expression Matrix
+## Match measurements to annotations
 
-The expression matrix contains your actual measurements. Layout: variables as rows, samples as columns.
+The columns below follow sample ID order. A missing measurement is `NA`.
+For raw data, zero denotes a recorded zero abundance.
 
-No transformation (like log-transformation) is needed - glycoverse functions handle this internally if required.
-
-### Matching Requirements
-
-Row names must match row names of the variable information table,
-and column names must match the row names of the sample information table,
-in the same order.
-
-Let's create our expression matrix:
-
-```{r}
-# Create a simple matrix with 3 variables and 6 samples
-expr_mat <- matrix(
-  rnorm(18, mean = 10, sd = 2), # Some realistic-looking data
-  nrow = 3, 
-  ncol = 6
+```{r measurements}
+abundance <- matrix(
+    c(12, 8, 5, 11, NA, 6, 7, 12, 0, 9, 14, 4),
+    nrow = 3,
+    dimnames = list(rownames(glycans), c("S1", "S2", "S3", "S4"))
 )
-rownames(expr_mat) <- rownames(row_data)
-colnames(expr_mat) <- rownames(col_data)
-expr_mat
+abundance
 ```
 
-## Step 4: Creating the Experiment
+Supply the glycan type in `metadata`. The default scale is `"raw"`.
+For a matrix that already contains base-2 logarithms, supply
+`scale = "log2"` in the metadata. The constructor keeps the given values.
 
-Now assemble the experiment object:
-
-```{r}
-exp <- GlycomicSE(expr_mat, colData = col_data, rowData = row_data, metadata = list(glycan_type = "N"))
-exp
+```{r construct}
+x <- GlycomicSE(
+    abundance,
+    colData = samples,
+    rowData = glycans,
+    metadata = list(glycan_type = "O-GalNAc", scale = "raw")
+)
+x
+colData(x)
 ```
 
-Note that you should also provided a list as the `metadata`.
-The `glycan_type` field is required, and you can provide others to serve your old need.
+When both components have names, the constructor matches annotations to
+the assay by name and rejects different sets of identifiers. If only one
+component has names, the other inherits them by position. If neither has
+names, the constructor generates identifiers. Give both components names
+whenever possible so that a mix-up is detectable.
+
+```{r alignment}
+stopifnot(
+    methods::validObject(x),
+    identical(colnames(x), rownames(colData(x))),
+    identical(rownames(x), rownames(rowData(x))),
+    identical(assay(x), abundance),
+    identical(as.character(x$group), c("A", "A", "B", "B"))
+)
+assay(filter_col(x, group == "A"))
+```
+
+## Add protein sites for glycoproteomics
+
+Use `GlycoproteomicSE` when each feature also identifies a protein and
+a glycosylation site. Supply the protein accession as a character vector
+and the position within that protein as an integer-valued vector.
+For this illustration, the three rows represent different glycans at
+one site on an example protein.
+
+```{r protein-sites}
+features <- glycans
+features$protein <- rep("PROT1", nrow(features))
+features$protein_site <- rep(12L, nrow(features))
+gp <- GlycoproteomicSE(
+    abundance,
+    rowData = features,
+    colData = samples,
+    metadata = list(glycan_type = "O-GalNAc")
+)
+standardize_variable(gp)
+```
+
+For an existing `SummarizedExperiment` with the required annotations
+and metadata, use `as_glycomic_se()` or `as_glycoproteomic_se()`.
+
+```{r convert}
+se <- methods::as(gp, "SummarizedExperiment")
+restored <- as_glycoproteomic_se(se)
+stopifnot(is_glycoproteomic_se(restored), identical(assay(restored), assay(gp)))
+```
+
+## Session information
+
+```{r session-info}
+sessionInfo()
+```

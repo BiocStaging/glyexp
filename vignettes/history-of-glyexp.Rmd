@@ -1,16 +1,22 @@
 ---
 title: "History of glyexp"
-output: rmarkdown::html_vignette
+author: "Bin Fu"
+date: "2026-12-13"
+output:
+    BiocStyle::html_document:
+        toc: true
+        toc_depth: 2
 vignette: >
-  %\VignetteIndexEntry{History of glyexp}
-  %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteEncoding{UTF-8}
+    %\VignetteIndexEntry{History of glyexp}
+    %\VignetteEngine{knitr::rmarkdown}
+    %\VignetteEncoding{UTF-8}
 ---
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
-library(glyexp)
 ```
+
+## Introduction
 
 Early versions of glyexp stored an abundance matrix, sample annotations,
 variable annotations and experiment metadata in a list created by
@@ -40,9 +46,26 @@ Version 0.17.0 made the classes stable and re-exported the standard accessors.
 Version 0.19.0 introduced explicit abundance scales. Version 0.20.0 required
 complete, unique names on both axes of the glyco subclasses.
 
-**Stage III begins in 0.21.0.** The list constructor, its S3 methods, its
+**Stage III began in 0.21.0.** The list constructor, its S3 methods, its
 accessors and the conversion bridge have been removed. Glycoverse packages
 now exchange `SummarizedExperiment` objects and their subclasses.
+
+## Installation
+
+Once `glyexp` is available in your Bioconductor version, install it with
+`BiocManager`. The [package website](https://glycoverse.github.io/glyexp/)
+also provides installation instructions for the current GitHub release.
+
+```{r install, eval=FALSE}
+if (!requireNamespace("BiocManager", quietly = TRUE)) {
+    install.packages("BiocManager")
+}
+BiocManager::install("glyexp")
+```
+
+```{r load}
+library(glyexp)
+```
 
 ## Converting a saved file
 
@@ -50,23 +73,24 @@ Keep the original file. In an **R session with glyexp 0.20.0**, read the
 old object and save the converted result under a new name. If you have
 already upgraded, use a separate project or library with the
 [0.20.0 release](https://github.com/glycoverse/glyexp/releases/tag/v0.20.0)
-for this one-time conversion.
+for this one-time conversion. This block requires the older package and
+an original file, so the current vignette build cannot run it.
 
 ```{r convert-file, eval=FALSE}
 library(glyexp)
 stopifnot(packageVersion("glyexp") == "0.20.0")
 old <- readRDS("original.rds")
 x <- switch(
-  old$meta_data$exp_type,
-  glycomics = as_glycomic_se(old),
-  glycoproteomics = as_glycoproteomic_se(old),
-  as_se(old)
+    old$meta_data$exp_type,
+    glycomics = as_glycomic_se(old),
+    glycoproteomics = as_glycoproteomic_se(old),
+    as_se(old)
 )
 stopifnot(
-  methods::validObject(x),
-  identical(unname(assay(x)), unname(old$expr_mat)),
-  identical(rownames(x), as.character(old$var_info$variable)),
-  identical(colnames(x), as.character(old$sample_info$sample))
+    methods::validObject(x),
+    identical(unname(assay(x)), unname(old$expr_mat)),
+    identical(rownames(x), as.character(old$var_info$variable)),
+    identical(colnames(x), as.character(old$sample_info$sample))
 )
 saveRDS(x, "converted-se.rds")
 ```
@@ -79,12 +103,15 @@ values were transformed, confirm the transformation before assigning a scale.
 Resolve any missing or duplicated identifiers using the original sample and
 feature records.
 
-In a fresh session with the current release, load glyexp and read the new
-file. You can continue to use the same file across Glycoverse packages.
+In a fresh session with the current release, use `readRDS("converted-se.rds")`
+to open the file and `methods::validObject()` to check it. Here is the same
+round trip with a small example in a temporary file.
 
-```{r read-file, eval=FALSE}
-library(glyexp)
-x <- readRDS("converted-se.rds")
+```{r read-file}
+path <- tempfile(fileext = ".rds")
+saveRDS(real_experiment2[1:2, 1:3], path)
+x <- readRDS(path)
+unlink(path)
 stopifnot(methods::validObject(x))
 dim(x)
 ```
@@ -111,11 +138,17 @@ is_glycomic_se(real_experiment2)
 
 sample_id <- colnames(real_experiment2)[1]
 x <- real_experiment2 |>
-  slice_head_row(n = 2) |>
-  filter_col(.sample == sample_id)
+    slice_head_row(n = 2) |>
+    filter_col(.sample == sample_id)
 assay(x)
 stopifnot(
-  identical(rownames(x), rownames(rowData(x))),
-  identical(colnames(x), rownames(colData(x)))
+    identical(rownames(x), rownames(rowData(x))),
+    identical(colnames(x), rownames(colData(x)))
 )
+```
+
+## Session information
+
+```{r session-info}
+sessionInfo()
 ```

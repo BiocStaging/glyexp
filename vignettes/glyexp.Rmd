@@ -1,178 +1,180 @@
 ---
 title: "Get Started with glyexp"
-output: rmarkdown::html_vignette
+author: "Bin Fu"
+date: "2026-12-13"
+output:
+    BiocStyle::html_document:
+        toc: true
+        toc_depth: 2
 vignette: >
-  %\VignetteIndexEntry{Get Started with glyexp}
-  %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteEncoding{UTF-8}
+    %\VignetteIndexEntry{Get Started with glyexp}
+    %\VignetteEngine{knitr::rmarkdown}
+    %\VignetteEncoding{UTF-8}
 ---
 
-```{r, include = FALSE}
-knitr::opts_chunk$set(
-  collapse = TRUE,
-  comment = "#>"
-)
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
-In this context, you typically work with three types of data in glycomics and glycoproteomics experiments:
+## Introduction
 
-1. **Expression data (assay)** - the actual measurements of your biological molecules (glycans, glycopeptides, etc.)
-2. **Molecular annotations (row data)** - the identifiers for your molecules (structures, sequences, etc.)
-3. **Experimental metadata (column data)** - the context of your samples (time points, treatments, experimental conditions)
+A serum glycoproteomics assay can contain several glycopeptides from the
+same protein site. To ask which glycans occur at that site in a group of
+samples, we need the abundance matrix, the molecular annotations for each
+row and the sample annotations for each column.
 
-The `SummarizedExperiment` class in the `SummarizedExperiment` package
-serves as a structured container that keeps all three data types organized and interconnected.
-`glyexp` provides two subclasses of `SummarizedExperiment`:
-`GlycomicSE` for glycomics data, and `GlycoproteomicSE` for glycoproteomics data.
+`glyexp` builds on Bioconductor's `SummarizedExperiment` so that subsetting
+one of these components keeps the others aligned. It adds validation of
+glycan compositions, protein sites and the abundance scale. This vignette
+selects a group of samples, inspects a protein site and summarizes the
+glycans detected there.
 
-For the migration timeline and instructions for opening older files, see
-[History of glyexp](history-of-glyexp.html).
+## Installation
 
-```{r setup, include=FALSE}
+Once `glyexp` is available in your Bioconductor version, install it with
+`BiocManager`. The [package website](https://glycoverse.github.io/glyexp/)
+also provides installation instructions for the current GitHub release.
+
+```{r install, eval=FALSE}
+if (!requireNamespace("BiocManager", quietly = TRUE)) {
+    install.packages("BiocManager")
+}
+BiocManager::install("glyexp")
+```
+
+```{r load}
 library(glyexp)
 ```
 
-## For those familiar with SummarizedExperiment
+## Choose an experiment class
 
-`GlycomicSE` and `GlycoproteomicSE` are both subclasses of `SummarizedExperiment` with a few restrictions:
+Use `GlycomicSE` for glycan measurements. Its `rowData()` must contain a
+`glycan_composition` vector from `glyrepr`. Use `GlycoproteomicSE` when
+each row also has a protein accession (`protein`) and an integer-valued
+site (`protein_site`). Both classes accept optional `glycan_structure`
+vectors and require one assay with unique, non-empty names on each axis.
 
-1. `GlycomicSE` requires a `glycan_composition` column as a `glyrepr::glycan_composition()` vector in the `rowData`. `GlycoproteomicSE` requires `glycan_composition`, as well as `protein` (character) and `protein_site` (integer) columns in the `rowData`.
-2. There can be only one assay.
-3. Rownames and colnames must exist, with no NA, no "", and no duplications. The rownames of the `SE` object are the same as the rownames of `rowData`, and the colnames same as the colnames of `colData`. Besides, the rownames and colnames of the `SE` object are guaranteed to be the same as the `assay`.
+`metadata()` records the glycan type and abundance scale. Raw abundances
+must be non-negative. The scale label describes the stored values.
+Changing the label leaves the measurements unchanged.
 
-That's all.
-All your familiar operations provided by `SummarizedExperiment` and `tidySummarizedExperiment`
-can also be used on `GlycomicSE` and `GlycoproteomicSE`.
+## Inspect the serum data
 
-## Getting Started with glyexp
+The examples use data from
+[Fu et al. (2026)](https://doi.org/10.1038/s41467-026-68579-x).
+The glycoproteomics experiment contains 12 serum samples. Each sample
+belongs to one of four groups, labelled H (healthy), M (hepatitis),
+Y (cirrhosis) and C (hepatocellular carcinoma).
 
-Let's begin with a simple example to illustrate the basic concepts.
-
-```{r}
-# `real_experiment` is a built-in `GlycoproteomicSE` object
-exp <- real_experiment
-exp
+```{r inspect}
+data("real_experiment", package = "glyexp")
+x <- real_experiment
+x
+get_glycan_type(x)
+get_scale(x)
+table(colData(x)$group)
 ```
 
-The summary provides an overview of your entire experiment - variables, observations, and all the metadata.
+Inspect three samples and the first five molecular features. A column in
+the assay corresponds to one row in `colData()`. An assay row corresponds
+to the same row in `rowData()`.
 
-### The Expression Matrix
-
-The expression matrix contains your numerical data - rows are variables (molecules), columns are observations (samples).
-
-```{r}
-assay(exp)[1:5, 1:3]
+```{r assay-and-annotations}
+assay(x)[1:5, 1:3]
+rowData(x)[1:5, c("protein", "protein_site", "glycan_composition")]
+colData(x)[1:3, , drop = FALSE]
+stopifnot(
+    identical(rownames(rowData(x)), rownames(assay(x))),
+    identical(rownames(colData(x)), colnames(assay(x)))
+)
 ```
 
-### Variable Information
+## Select samples and a glycosylation site
 
-The variable information table (or "raw data", in the `SummarizedExperiment` terminology)
-contains detailed annotations for each molecule.
+Functions ending in `_col()` work with samples. Those ending in `_row()`
+work with features. Here we keep the healthy group and use the protein
+and site of the second feature to select all measurements at that site.
 
-```{r}
-head(rowData(exp))
+```{r subset-site}
+healthy <- filter_col(x, group == "H")
+accession <- rowData(x)$protein[2]
+position <- rowData(x)$protein_site[2]
+site <- healthy |>
+    filter_row(protein == accession, protein_site == position)
+dim(site)
+head(assay(site))
 ```
 
-### Sample Information
+The same selection works with standard Bioconductor indexing. Check the
+result using the assay and both annotation tables.
 
-The sample information table (or "column data") records the experimental conditions for each sample.
-
-```{r}
-head(colData(exp))
+```{r verify-subset}
+rows <- rowData(x)$protein == accession & rowData(x)$protein_site == position
+direct <- x[rows, x$group == "H"]
+stopifnot(
+    identical(assay(site), assay(direct)),
+    identical(rowData(site), rowData(direct)),
+    identical(colData(site), colData(direct)),
+    methods::validObject(site)
+)
 ```
 
-### Rownames and colnames
+## Count identifications and aggregate abundances
 
-Row names in `rowData()` and `colData()` match the row and column names in the assay, respectively.
+`summarize_experiment()` reports the number of distinct identifications
+across the selected samples and the mean number per sample. For the
+per-sample counts, a missing abundance indicates an undetected feature.
+Set `count_struct = FALSE` to group glycoforms by composition.
 
-```{r}
-identical(rownames(rowData(exp)), rownames(assay(exp)))
-identical(rownames(colData(exp)), colnames(assay(exp)))
+```{r identification-counts}
+summarize_experiment(site, count_struct = FALSE)
 ```
 
-As a shorthand, you can just use `rownames()` and `colnames()` on the container.
+`as_pseudo_glycome()` sums the abundances of glycopeptides sharing a
+structure. When structure annotations are absent, it groups rows by
+composition. The result is a `GlycomicSE` with the same samples. Different
+glycopeptides can ionize with different efficiencies, so these sums are
+proxies for the glycan abundances at the selected site.
 
-```{r}
-rownames(exp)[1:5]
-colnames(exp)[1:5]
+```{r aggregate-site}
+profile <- as_pseudo_glycome(site)
+head(assay(profile))
+stopifnot(
+    is_glycomic_se(profile),
+    identical(colData(profile), colData(site))
+)
 ```
 
-## Data Manipulation with glyexp
+The separate `real_experiment2` dataset contains 144 serum glycomics
+samples. Its 66 rows represent measured compositions. The structure
+column holds candidate topologies inferred from those compositions.
+Use composition-level counts when describing the measurements.
 
-glyexp provides dplyr-style functions for manipulating `SummarizedExperiment` objects.
-
-For every dplyr function, glyexp provides two specialized versions:
-
-- **`_col()`** functions: work on your sample metadata
-- **`_row()`** functions: work on your variable annotations
-
-Select samples in group "H".
-
-```{r}
-subset_exp <- filter_col(exp, group == "H")
+```{r composition-counts}
+data("real_experiment2", package = "glyexp")
+summarize_experiment(real_experiment2, count_struct = FALSE)
 ```
 
-Let's check what happened to our sample info:
+## Working with other Bioconductor packages
 
-```{r}
-colData(subset_exp)
+Both classes inherit the standard accessors and subsetting methods of
+`SummarizedExperiment`. The `tidySummarizedExperiment` package offers
+a long-table interface to these objects. The paired verbs in `glyexp`
+operate on one axis at a time. To produce a long table for plotting,
+convert a subset with `tibble::as_tibble()`.
+
+```{r long-table}
+tibble::as_tibble(site[seq_len(min(3L, nrow(site))), ],
+    sample_cols = group, var_cols = protein_site
+)
 ```
 
-Check the expression matrix:
+See [Creating Experiments](create-exp.html) for the construction rules,
+[dplyr-Style Functions](dplyr-style-functions.html) for joins and filtering,
+and [History of glyexp](history-of-glyexp.html) for help with saved files.
 
-```{r}
-assay(subset_exp)[1:5,]
+## Session information
+
+```{r session-info}
+sessionInfo()
 ```
-
-The expression matrix is automatically filtered to match!
-
-This is `filter_col()`: it filters the sample information and automatically updates the expression matrix to match.
-
-Use `filter_row()` to select variables by their row annotations.
-
-```{r}
-first_protein <- rowData(exp)$protein[1]
-exp |> filter_row(protein == first_protein)
-```
-
-Notice how these functions support the pipe operator (`|>`)? 
-That's the `dplyr` DNA in action!
-
-The pattern is straightforward: glyexp functions expect and return
-`SummarizedExperiment` objects, including `GlycomicSE` and `GlycoproteomicSE`,
-and they preserve the row and column identifiers during operations.
-
-To learn more about `dplyr`-style operations, check out
-[this vignette](https://glycoverse.github.io/glyexp/articles/dplyr-style-functions.html).
-To learn basic `SummarizedExperiment` operations, check out
-[this vignette](https://bioconductor.org/packages//release/bioc/vignettes/SummarizedExperiment/inst/doc/SummarizedExperiment.html).
-
-## Background and Design Principles
-
-glyexp builds on insights from related data containers:
-
-**SummarizedExperiment**
-The foundational omics data container from Bioconductor. Well-established for RNA-seq analysis.
-
-**tidySummarizedExperiment**
-An attempt to bring tidy principles to SummarizedExperiment from the tidySummarizedExperiment package.
-While the concept is sound, storing all components in a single tibble doesn't align
-with the mental model of separated data types.
-
-**massdataset**
-A related package for mass spectrometry data.
-It provides tidy operations, clean data separation, and data processing history tracking.
-We appreciate its approach to reproducibility.
-
-While object-oriented programming has its merits, glyexp takes a functional programming approach.
-Your analysis code serves as the reproducibility record - clear, transparent, and familiar to R users.
-
-Thank you to all the developers who contributed to these foundational packages.
-
-## What's Next?
-
-Now you have the basic understanding of `glyexp`.
-Next, you can learn how to use it in your analysis.
-
-- [Creating Experiments](https://glycoverse.github.io/glyexp/articles/create-exp.html)
-- [Dplyr-Style Functions](https://glycoverse.github.io/glyexp/articles/dplyr-style-functions.html)

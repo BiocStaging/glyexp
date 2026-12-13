@@ -1,356 +1,221 @@
 ---
 title: "dplyr-Style Functions"
-output: rmarkdown::html_vignette
+author: "Bin Fu"
+date: "2026-12-13"
+output:
+    BiocStyle::html_document:
+        toc: true
+        toc_depth: 2
 vignette: >
-  %\VignetteIndexEntry{dplyr-Style Functions}
-  %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteEncoding{UTF-8}
+    %\VignetteIndexEntry{dplyr-Style Functions}
+    %\VignetteEngine{knitr::rmarkdown}
+    %\VignetteEncoding{UTF-8}
 ---
 
-```{r, include = FALSE}
-knitr::opts_chunk$set(
-  collapse = TRUE,
-  comment = "#>"
-)
-```
-
-This vignette describes glyexp's dplyr-style functions for synchronized data manipulation.
-[SummarizedExperiment](https://bioconductor.org/packages//release/bioc/html/SummarizedExperiment.html)
-provides basic ways to inspect and manipulate you SE objects.
-[dplyr](https://cran.r-project.org/web/packages/dplyr/index.html) and
-[tidyr](https://cran.r-project.org/web/packages/tidyr/index.html)
-provides various verb functions to manipulate tabels.
-`glyexp` tries to bridge up the two world, just like
-[tidySummarizedExperiment](https://bioconductor.posit.co/packages/release/bioc/html/tidySummarizedExperiment.html),
-but in a different way.
-While `tidySummarizedExperiment` re-use `dplyr` functions by regarding the
-`SummarizedExperiment` object as a long-format tibble,
-`glyexp` splits each `dplyr` verb into two: one for the row data, the other for the column data.
-
-> **Note:** This vignette assumes you are familiar with both `SummarizedExperiment` and `dplyr`.
-
-> **Another Note:** `glyexp` provides two subclasses of `SummarizedExperiment`: `GlycomicSE` and `GlycoproteomicSE`.
-All functions introduced in this vignette work with all three of them.
-
 ```{r setup, include=FALSE}
-library(glyexp)
-library(dplyr)
-library(tibble)
-library(stringr)
-library(S4Vectors)
-library(conflicted)
-
-conflicts_prefer(glyexp::select_row)
-conflicts_prefer(dplyr::filter)
-conflicts_prefer(dplyr::count)
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
-First, let's create a `SummarizedExperiment` object.
+## Introduction
 
-```{r}
-expr_mat <- matrix(1:24, nrow = 4)
-rownames(expr_mat) <- c("V1", "V2", "V3", "V4")
-colnames(expr_mat) <- c("S1", "S2", "S3", "S4", "S5", "S6")
-col_data <- DataFrame(
-  group = c("A", "A", "A", "B", "B", "B"),
-  batch = c(1, 2, 1, 2, 1, 2),
-  row.names = colnames(expr_mat)
-)
-row_data <- DataFrame(
-  protein = c("PRO1", "PRO2", "PRO3", "PRO3"),
-  peptide = c("PEP1", "PEP2", "PEP3", "PEP4"),
-  glycan_composition = c("H5N2", "H5N2", "H3N2", "H3N2"),
-  row.names = rownames(expr_mat)
+In a `SummarizedExperiment`, the rows describe features and the columns
+describe samples. To select samples by batch, we need to filter the
+sample table and keep the same columns in every assay. The paired verbs
+in `glyexp` apply `dplyr` operations to one annotation table and carry
+the selection and order through to the experiment.
+
+These verbs work on plain `SummarizedExperiment` objects as well as
+`GlycomicSE` and `GlycoproteomicSE`. The two subclasses also check that
+the result retains the required glycan and protein annotations.
+
+## Installation
+
+Once `glyexp` is available in your Bioconductor version, install it with
+`BiocManager`. The [package website](https://glycoverse.github.io/glyexp/)
+also provides installation instructions for the current GitHub release.
+
+```{r install, eval=FALSE}
+if (!requireNamespace("BiocManager", quietly = TRUE)) {
+    install.packages("BiocManager")
+}
+BiocManager::install("glyexp")
+```
+
+```{r load}
+library(glyexp)
+```
+
+## Create a small experiment
+
+We use a plain `SummarizedExperiment` with four features and six samples.
+The composition labels in this example are strings. To build a validated
+glycomics object with `glyrepr` vectors, see
+[Creating Experiments](create-exp.html).
+
+```{r example-experiment}
+expr_mat <- matrix(
+    1:24,
+    nrow = 4,
+    dimnames = list(paste0("V", 1:4), paste0("S", 1:6))
 )
 toy_exp <- SummarizedExperiment::SummarizedExperiment(
-  assays = SimpleList(data = expr_mat),
-  rowData = row_data,
-  colData = col_data
+    assays = list(abundance = expr_mat),
+    colData = S4Vectors::DataFrame(
+        group = c("A", "A", "A", "B", "B", "B"),
+        batch = c(1, 2, 1, 2, 1, 2),
+        row.names = colnames(expr_mat)
+    ),
+    rowData = S4Vectors::DataFrame(
+        protein = c("PRO1", "PRO2", "PRO3", "PRO3"),
+        peptide = c("PEP1", "PEP2", "PEP3", "PEP4"),
+        glycan_composition = c("H5N2", "H5N2", "H3N2", "H3N2"),
+        row.names = rownames(expr_mat)
+    )
 )
-print(toy_exp)
+assay(toy_exp)
 ```
 
-## Two Flavors: `_col()` and `_row()`
+## Select samples and features
 
-Every dplyr-style function in glyexp comes in two variants:
+Use `_col()` for samples and `_row()` for features. Both forms below
+select group A and the features with composition H5N2.
 
-- **`_col()` functions**: Work on column data (observation metadata) in `SummarizedExperiment` objects
-- **`_row()` functions**: Work on row data (variable metadata) in `SummarizedExperiment` objects
-
-Both variants automatically update the expression matrix to maintain synchronization.
-The mental model should be:
-"I want to update the row data, so I should use `xxx_row()` functions like regular `dplyr` functions,
-then the expression matrix will update itself."
-
-Filtering is the most common operation.
-Say you want to focus only on group "A" samples:
-
-```{r}
-# the SummarizedExperiment way
-filtered_exp1 <- toy_exp[, toy_exp$group == "A"]
-
-# the glyexp way
-filtered_exp2 <- filter_col(toy_exp, group == "A")
-
-# same result
-identical(filtered_exp1, filtered_exp2)
-```
-
-In this simple example, there is no clear benefits of using the glyexp way.
-The true benefits come with chaining, when you have more than one operations to do:
-
-```{r}
-# the SummarizedExperiment way
-filtered_exp3 <- toy_exp
-colData(filtered_exp3)$batch <- factor(colData(filtered_exp3)$batch)
-colData(filtered_exp3)$group <- factor(colData(filtered_exp3)$group)
-filtered_exp3 <- filtered_exp3[
-  rowData(filtered_exp3)$glycan_composition %in% c("H5N2", "N3N2"),
-  filtered_exp3$group == "A"
+```{r filter-axes}
+by_index <- toy_exp[
+    rowData(toy_exp)$glycan_composition == "H5N2",
+    toy_exp$group == "A"
 ]
-
-# the glyexp way
-filtered_exp4 <- toy_exp |>
-  mutate_col(group = factor(group), batch = factor(batch)) |>
-  filter_col(group == "A", .drop_levels = FALSE) |>
-  filter_row(glycan_composition %in% c("H5N2", "N3N2"))
-
-# the same result
-identical(filtered_exp3, filtered_exp4)
+by_verb <- toy_exp |>
+    filter_col(group == "A") |>
+    filter_row(glycan_composition == "H5N2")
+stopifnot(identical(assay(by_index), assay(by_verb)))
+assay(by_verb)
 ```
 
-Now the merits of `glyexp` is clear:
-You can use `dplyr`-style data manipulation directly on `SummarizedExperiment` objects,
-no matter how long your operation pipeline is.
+Filtering preserves unused factor levels by default. To remove them from
+the factors used in a filter, set `.drop_levels = TRUE`.
 
-## Virtual Index Columns
-
-You can get rownames or colnames of an `SE` object by calling `rownames()` or `colnames()`
-on the `SummarizedExperiment` object:
-
-```{r}
-rownames(toy_exp)
-colnames(toy_exp)
+```{r drop-unused-levels}
+group_a <- toy_exp |>
+    mutate_col(group = factor(group)) |>
+    filter_col(group == "A", .drop_levels = TRUE)
+levels(group_a$group)
 ```
 
-`dplyr` functions do not have supports to rownames/colname operations,
-because they were designed to be used on `tibble`s,
-which do not have row names.
+## Use identifiers in expressions
 
-In `glyexp`, however, we provide a unique techqnue to manipulate the row names
-with the `dplyr`-style functions: the **virtual index columns**.
+The virtual columns `.sample` and `.variable` refer to the column and row
+names of the assay. Columns called `sample` and `variable` are ordinary
+annotations. To change identifiers, use `mutate_col()` or `mutate_row()`.
 
-The rownames or colnames can be referred to as a plain `.variable` or `.sample` column, respectively.
-For example, you can update the row and column names of the `SummarizedExperiment` by:
-
-```{r}
-toy_exp |>
-  # The old colnames are c("S1", "S2", "S3", "S4", "S5", "S6").
-  # Here all "S" are replaced by "Sample_", so that "S1" becomes "Sample_1".
-  mutate_col(.sample = str_replace(.sample, "S", "Sample_")) |>
-  # Similarly, "V1" here is replaced with "PRO1-PEP1-H5N2", for example.
-  mutate_row(.variable = paste(protein, peptide, glycan_composition, sep = "-"))
+```{r identifiers}
+named <- toy_exp |>
+    mutate_col(.sample = sub("^S", "Sample_", .sample)) |>
+    mutate_row(
+        .variable = paste(protein, peptide, glycan_composition, sep = "-")
+    )
+colnames(named)
+rownames(named)
+filter_col(named, .sample == "Sample_1")
 ```
 
-Other `dplyr`-style functions, e.g. `select_xxx()`, `filter_xxx()`, `rename_xxx()`,
-all can recognize these virtual index columns.
-In this way, rownames and colnames of the `SE` object can be edited and referred to
-just like plain columns with these functions.
+## Choose, rename and compute annotations
 
-## Complete Function Reference
+Column selection on an annotation table leaves the dimensions of the assay
+unchanged. Renaming also applies to annotations on the selected axis.
 
-glyexp provides dplyr-style equivalents for common data manipulation functions.
-Each function comes in both `_col()` and `_row()` variants, and all automatically maintain matrix synchronization.
-
-### Core Data Manipulation Functions
-
-| Standard dplyr | Sample Operations | Variable Operations | Description |
-|:---|:---|:---|:---|
-| `filter()` | `filter_col()` | `filter_row()` | Subset with sync |
-| `select()` | `select_col()` | `select_row()` | Choose with protection |
-| `arrange()` | `arrange_col()` | `arrange_row()` | Sort with order |
-| `mutate()` | `mutate_col()` | `mutate_row()` | Create with consistency |
-| `rename()` | `rename_col()` | `rename_row()` | Rename with safety |
-
-### Advanced Slicing Functions
-
-| Standard dplyr | Sample Operations | Variable Operations | Description |
-|:---|:---|:---|:---|
-| `slice()` | `slice_col()` | `slice_row()` | Position-based selection |
-| `slice_head()` | `slice_head_col()` | `slice_head_row()` | Top n with sync |
-| `slice_tail()` | `slice_tail_col()` | `slice_tail_row()` | Bottom n with sync |
-| `slice_sample()` | `slice_sample_col()` | `slice_sample_row()` | Random with consistency |
-| `slice_max()` | `slice_max_col()` | `slice_max_row()` | Highest values with order |
-| `slice_min()` | `slice_min_col()` | `slice_min_row()` | Lowest values with order |
-
-### Joining Functions
-
-| Standard dplyr | Sample Operations | Variable Operations | Description |
-|:---|:---|:---|:---|
-| `left_join()` | `left_join_col()` | `left_join_row()` | Add new columns from another table (left join) |
-| `inner_join()` | `inner_join_col()` | `inner_join_row()` | Add new columns from another table (inner join) |
-| `semi_join()` | `semi_join_col()` | `semi_join_row()` | Filter rows from another table (semi join) |
-| `anti_join()` | `anti_join_col()` | `anti_join_row()` | Filter rows from another table (anti join) |
-
-## Function-by-Function Examples
-
-### Selection
-
-```{r}
-# Select specific columns from sample info
-selected_exp <- select_col(toy_exp, group)
-colData(selected_exp)
+```{r select-rename}
+selected <- toy_exp |>
+    select_col(group) |>
+    rename_col(condition = group) |>
+    select_row(tidyselect::starts_with("glycan"))
+colData(selected)
+rowData(selected)
+stopifnot(identical(assay(selected), assay(toy_exp)))
 ```
 
-```{r}
-# Select columns from variable info (notice the index protection!)
-var_selected_exp <- select_row(toy_exp, glycan_composition)
-rowData(var_selected_exp)
+Combine columns to form a new sample label, or extract counts from the
+simple composition strings in this example.
+
+```{r compute-annotations}
+annotated <- toy_exp |>
+    mutate_col(group_batch = paste(group, batch, sep = "_")) |>
+    mutate_row(
+        nH = as.integer(stringr::str_extract(glycan_composition, "H(\\d+)", 1)),
+        nN = as.integer(stringr::str_extract(glycan_composition, "N(\\d+)", 1))
+    )
+colData(annotated)
+rowData(annotated)
 ```
 
-Use `dplyr`-style helpers like `starts_with()`, `ends_with()`, and `contains()`:
+## Order and slice
 
-```{r}
-# Select columns starting with "glycan"
-helper_exp <- select_row(toy_exp, starts_with("glycan"))
-rowData(helper_exp)
+The assay columns follow the order of the sorted samples. Slicing keeps
+the requested positions in that new order.
+
+```{r arrange-and-slice}
+first_batch <- toy_exp |>
+    arrange_col(batch, group) |>
+    slice_head_col(n = 3)
+colData(first_batch)
+assay(first_batch)
+stopifnot(identical(assay(first_batch), assay(toy_exp)[, c(1, 3, 5)]))
 ```
 
-### Arrangement
+Use `slice_row()` for specific positions, `slice_min_row()` or
+`slice_max_row()` to rank features, and `slice_sample_row()` to sample
+them at random. The same operations are available for columns.
 
-```{r}
-# Arrange samples by batch and group
-arranged_exp <- arrange_col(toy_exp, batch, group)
-rowData(arranged_exp)
-```
-
-Check how the expression matrix columns rearranged to match:
-
-```{r}
-# Expression matrix columns follow the new sample order
-assay(arranged_exp)
-```
-
-### Mutation
-
-```{r}
-# Add a new calculated column to sample info
-mutated_exp <- mutate_col(
-  toy_exp,
-  group_batch = paste(group, batch, sep = "_")
-)
-colData(mutated_exp)
-```
-
-```{r}
-# Extract number of Hex and HexNAc
-complex_exp <- mutate_row(
-  toy_exp,
-  nH = as.integer(str_extract(glycan_composition, "H(\\d+)", 1)),
-  nN = as.integer(str_extract(glycan_composition, "N(\\d+)", 1)),
-)
-rowData(complex_exp)
-```
-
-### Slicing
-
-```{r}
-# Take the first 2 samples
-head_exp <- slice_head_col(toy_exp, n = 2)
-colData(head_exp)
-```
-
-```{r}
-# Expression matrix automatically adjusts
-assay(head_exp)
-```
-
-```{r}
-# Sample randomly from variables
-set.seed(123)  # For reproducibility
+```{r sample-features}
+set.seed(123)
 random_exp <- slice_sample_row(toy_exp, n = 3)
 rowData(random_exp)
 ```
 
-### Renaming
+## Join a second sample table
 
-```{r}
-# Rename columns in sample info
-renamed_exp <- rename_col(toy_exp, experimental_group = group)
-colData(renamed_exp)
-```
+Suppose a second table records the injection order for five samples.
+The left join keeps all six samples and gives S1 a missing value.
 
-The index column "sample" remains protected, but everything else can be renamed freely.
-
-### Joining
-
-These functions can be useful if you have additional information stored in a separate tibble,
-and you want to add it to your data container.
-
-```{r}
-# Join sample info with variable info
-more_sample_info <- tibble::tibble(
-  .sample = c("S2", "S3", "S4", "S5", "S6"),
-  age = c(21, 22, 23, 24, 25),
-  gender = c("F", "M", "F", "M", "F")
+```{r join-samples}
+run_info <- data.frame(
+    .sample = c("S2", "S3", "S4", "S5", "S6"),
+    injection = c(4, 3, 2, 1, 5)
 )
-joined_exp <- left_join_col(toy_exp, more_sample_info, by = ".sample")
-colData(joined_exp)
+joined <- left_join_col(toy_exp, run_info, by = ".sample")
+colData(joined)
+stopifnot(identical(assay(joined), assay(toy_exp)))
 ```
 
-You might have noticed that we don't have alternatives for `dplyr::right_join()` and `dplyr::full_join()`.
-This is because by design joining functions in `glyexp` should only be used to add new information to your data container.
-However, `right_join()` and `full_join()` will add more observations to the resulting tibbles,
-which is not suitable for `SummarizedExperiment` objects.
+An inner join keeps only matched samples and adds the annotations. Left
+and inner joins require at most one match per input row. This prevents
+a second table from duplicating measurements. A semi join keeps matching
+samples and an anti join keeps unmatched samples. Neither adds columns.
 
-For the same reason, the `relationship` parameter is fixed to "many-to-one" for all joining functions in `glyexp`.
-You probably don't need to know this, but if you do,
-check out the documentation of `dplyr::left_join()` for more details.
+```{r compare-joins}
+matched <- inner_join_col(toy_exp, run_info, by = ".sample")
+included <- semi_join_col(toy_exp, run_info, by = ".sample")
+missing_run <- anti_join_col(toy_exp, run_info, by = ".sample")
+stopifnot(identical(assay(matched), assay(included)))
+colnames(missing_run)
+```
 
-## When dplyr-Style Functions Cannot Help
+## Summarize a table separately
 
-Sometimes you need functionality beyond what glyexp's dplyr-style functions provide.
-Extract the component and use any function you want.
+To count samples or list distinct proteins, extract the relevant
+annotation table. The result of a count has one row per group and
+can be used separately from the assay.
 
-### Why Doesn't glyexp Implement All dplyr Functions?
-
-glyexp only implements functions that preserve the synchronized multi-table structure of `SummarizedExperiment` objects.
-
-Functions like `count()`, `distinct()`, `summarise()`, and `pull()` return aggregated results
-that break the original data relationships.
-For these operations, extract the relevant component and use standard dplyr functions:
-
-```{r}
-# For complex aggregations
+```{r count-samples}
 toy_exp |>
-  colData() |>
-  as_tibble() |>
-  count(group)
-```
-
-```{r}
-# For distinct values
-toy_exp |>
-  rowData() |>
-  as_tibble() |>
-  distinct(protein) |>
-  pull(protein)
-```
-
-```{r}
-# Or just
+    colData() |>
+    tibble::as_tibble() |>
+    dplyr::count(group)
 unique(rowData(toy_exp)$protein)
 ```
 
-## Philosophy Behind the Design
+## Session information
 
-glyexp's dplyr-style functions embody a simple philosophy:
-
-**"Think about your metadata, and let the data follow."**
-
-This design means:
-
-1. **Mental Model Alignment**: Think in terms of samples and variables, not matrix indices
-2. **Error Prevention**: Automatic synchronization prevents common data analysis mistakes
-3. **Familiar Syntax**: If you know dplyr, you already know most of glyexp
-4. **Composability**: Functions chain together naturally for complex analyses
+```{r session-info}
+sessionInfo()
+```

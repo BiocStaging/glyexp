@@ -33,6 +33,18 @@ for seamless data wrangling.
 
 ## Installation
 
+### Bioconductor
+
+Once glyexp is available in your Bioconductor version, install it with
+`BiocManager`.
+
+```{r install-bioc, eval=FALSE}
+if (!requireNamespace("BiocManager", quietly = TRUE)) {
+    install.packages("BiocManager")
+}
+BiocManager::install("glyexp")
+```
+
 ### Install glycoverse
 
 We recommend installing the meta-package [glycoverse](https://github.com/glycoverse/glycoverse),
@@ -40,9 +52,7 @@ which includes this package and other core glycoverse packages.
 
 ### Install glyexp alone
 
-If you don't want to install all glycoverse packages, you can only install glyexp.
-
-You can install the latest release of glyexp from [r-universe](https://glycoverse.r-universe.dev/glyexp) (**recommended**):
+You can install the latest release from [R-universe](https://glycoverse.r-universe.dev/glyexp).
 
 ```r
 # install.packages("pak")
@@ -50,19 +60,14 @@ pak::repo_add(glycoverse = "https://glycoverse.r-universe.dev")
 pak::pkg_install("glyexp")
 ```
 
-Or from [GitHub](https://github.com/glycoverse/glyexp):
-
-Install the latest releases of this package and its required Glycoverse
-dependencies together from GitHub:
+You can also install the latest [GitHub release](https://github.com/glycoverse/glyexp/releases).
+The glyrepr dependency is available from CRAN.
 
 ``` r
-pak::pkg_install(c(
-  "glycoverse/glyrepr@*release",
-  "glycoverse/glyexp@*release"
-))
+pak::pkg_install("glycoverse/glyexp@*release")
 ```
 
-Or install the development version (NOT recommended):
+For the development version, use the main branch.
 
 ``` r
 pak::pkg_install("glycoverse/glyexp")
@@ -110,3 +115,9 @@ head(rowData(real_experiment))
 real_experiment |>
   filter_col(group == "H")
 ```
+
+## Development
+
+Assisted-by: OpenAI Codex. AI assistance was used in preparing the
+Bioconductor submission, including documentation, code review, refactoring
+and validation. The maintainer is responsible for the package and its support.

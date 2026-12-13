@@ -27,6 +27,18 @@ join) for seamless data wrangling.
 
 ## Installation
 
+### Bioconductor
+
+Once glyexp is available in your Bioconductor version, install it with
+`BiocManager`.
+
+``` r
+if (!requireNamespace("BiocManager", quietly = TRUE)) {
+    install.packages("BiocManager")
+}
+BiocManager::install("glyexp")
+```
+
 ### Install glycoverse
 
 We recommend installing the meta-package
@@ -35,12 +47,8 @@ this package and other core glycoverse packages.
 
 ### Install glyexp alone
 
-If you don’t want to install all glycoverse packages, you can only
-install glyexp.
-
-You can install the latest release of glyexp from
-[r-universe](https://glycoverse.r-universe.dev/glyexp)
-(**recommended**):
+You can install the latest release from
+[R-universe](https://glycoverse.r-universe.dev/glyexp).
 
 ``` r
 # install.packages("pak")
@@ -48,19 +56,15 @@ pak::repo_add(glycoverse = "https://glycoverse.r-universe.dev")
 pak::pkg_install("glyexp")
 ```
 
-Or from [GitHub](https://github.com/glycoverse/glyexp):
-
-Install the latest releases of this package and its required Glycoverse
-dependencies together from GitHub:
+You can also install the latest [GitHub
+release](https://github.com/glycoverse/glyexp/releases). The glyrepr
+dependency is available from CRAN.
 
 ``` r
-pak::pkg_install(c(
-  "glycoverse/glyrepr@*release",
-  "glycoverse/glyexp@*release"
-))
+pak::pkg_install("glycoverse/glyexp@*release")
 ```
 
-Or install the development version (NOT recommended):
+For the development version, use the main branch.
 
 ``` r
 pak::pkg_install("glycoverse/glyexp")
@@ -73,12 +77,12 @@ glycoverse](https://github.com/glycoverse/glycoverse#installation).
 
 ## Documentation
 
-- 🚀 Get started:
-  [Here](https://glycoverse.github.io/glyexp/articles/glyexp.html)
-- 🔧 dplyr-style data manipulation:
-  [Here](https://glycoverse.github.io/glyexp/articles/dplyr-style-functions.html)
-- 📚 Reference:
-  [Here](https://glycoverse.github.io/glyexp/reference/index.html)
+-   🚀 Get started:
+    [Here](https://glycoverse.github.io/glyexp/articles/glyexp.html)
+-   🔧 dplyr-style data manipulation:
+    [Here](https://glycoverse.github.io/glyexp/articles/dplyr-style-functions.html)
+-   📚 Reference:
+    [Here](https://glycoverse.github.io/glyexp/reference/index.html)
 
 ## Role in `glycoverse`
 
@@ -101,7 +105,7 @@ real_experiment
 #> ℹ Glycan type: N
 #> ℹ Row data fields: peptide <chr>, peptide_site <int>, protein <chr>, protein_site <int>, gene <chr>, glycan_composition <comp>, glycan_structure <struct>
 #> ℹ Column data fields: group <fct>
-#> ℹ Metadata fields: exp_type <chr>, glycan_type <chr>, quant_method <chr>
+#> ℹ Metadata fields: glycan_type <chr>, quant_method <chr>, scale <chr>
 ```
 
 ``` r
@@ -174,5 +178,12 @@ real_experiment |>
 #> ℹ Glycan type: N
 #> ℹ Row data fields: peptide <chr>, peptide_site <int>, protein <chr>, protein_site <int>, gene <chr>, glycan_composition <comp>, glycan_structure <struct>
 #> ℹ Column data fields: group <fct>
-#> ℹ Metadata fields: exp_type <chr>, glycan_type <chr>, quant_method <chr>
+#> ℹ Metadata fields: glycan_type <chr>, quant_method <chr>, scale <chr>
 ```
+
+## Development
+
+Assisted-by: OpenAI Codex. AI assistance was used in preparing the
+Bioconductor submission, including documentation, code review,
+refactoring and validation. The maintainer is responsible for the
+package and its support.

@@ -15,7 +15,6 @@ biocViews: DataRepresentation, Proteomics, MassSpectrometry
 License: MIT + file LICENSE
 Suggests: 
     BiocStyle,
-    conflicted,
     knitr,
     rmarkdown,
     testthat (>= 3.0.0),
