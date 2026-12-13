@@ -11,7 +11,7 @@
 #' and then updates the expression matrix accordingly to match the new order.
 #'
 #' @param exp A `SummarizedExperiment` object.
-#' @param ... <[`data-masking`][rlang::args_data_masking]> Variables to arrange by,
+#' @param ... <[`data-masking`][rlang::args_data_masking]> Sort keys,
 #'   passed to `dplyr::arrange()` internally.
 #'
 #' @return An object of the same class as `exp`.
@@ -55,7 +55,7 @@ arrange_row <- function(exp, ...) {
     )
 }
 
-# Internal function that handles the common logic for both arrange_col and arrange_row
+# Shared implementation of arrange_col() and arrange_row().
 arrange_info_data <- function(
     exp,
     quos,

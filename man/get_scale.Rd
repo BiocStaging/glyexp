@@ -12,11 +12,11 @@ get_scale(exp)
 \value{
 A character string giving the abundance scale: \code{"raw"}, \code{"log"}
 (natural logarithm), \code{"log2"}, \code{"log10"}, or \code{"logx"} (a transformed
-logarithmic or log-like scale). Returns \code{NULL} if the metadata field is absent.
+logarithmic or log-like scale). Returns \code{NULL} for an absent field.
 }
 \description{
 Extract the \code{scale} field from the metadata of a \code{\link[=GlycomicSE]{GlycomicSE()}} or
-\code{\link[=GlycoproteomicSE]{GlycoproteomicSE()}} object without inferring or transforming abundance values.
+\code{\link[=GlycoproteomicSE]{GlycoproteomicSE()}} object. The assay values are left unchanged.
 }
 \examples{
 get_scale(real_experiment)

@@ -18,10 +18,10 @@
 #' 1. Exactly one assay is allowed. Extra assays are rejected to avoid
 #'    ambiguous glycomics measurements.
 #' 2. The assay must contain only non-negative values when `scale` is `"raw"`.
-#'    Negative values are allowed for `"log"`, `"log2"`, `"log10"`, and `"logx"` scales.
+#'    The `"log"`, `"log2"`, `"log10"` and `"logx"` scales allow negatives.
 #' 3. `rowData` must contain a `glycan_composition` column, and that column must
-#'    be a `glyrepr::glycan_composition()` vector. A `glycan_structure` column is
-#'    optional, but if present it must be a `glyrepr::glycan_structure()` vector.
+#'    be a `glyrepr::glycan_composition()` vector. A `glycan_structure` field is
+#'    optional. If present, it must be a `glyrepr::glycan_structure()` vector.
 #' 4. `metadata` must contain a `glycan_type` field.
 #'
 #' Each row represents a glycan and each column represents a sample.
@@ -29,15 +29,15 @@
 #'
 #' @param abundance A numeric abundance matrix with glycans as rows and samples
 #'   as columns.
-#' @param ... Arguments passed to [SummarizedExperiment::SummarizedExperiment()].
-#'   - `rowData`: A `S4Vectors::DataFrame()` with at least the following columns:
-#'     - `glycan_composition`: required, a `glyrepr::glycan_composition()` vector
+#' @param ... Passed to [SummarizedExperiment::SummarizedExperiment()].
+#'   - `rowData`: A `S4Vectors::DataFrame()` with these columns:
+#'     - `glycan_composition`: required `glyrepr::glycan_composition()` vector
 #'     - `glycan_structure`: optional, a `glyrepr::glycan_structure()` vector
 #'   - `colData`: A `S4Vectors::DataFrame()`.
 #'   - `metadata`: A list. It must include a `glycan_type` field with one of
 #'     `"N"`, `"O"`, `"O-GalNAc"`, `"O-Man"`, `"O-Fuc"`, `"O-GlcNAc"`,
 #'     `"O-Glc"`, `"HMO"`, `"GSL"`, `"GAG"`, `"GPI"`, or `"others"`.
-#'     The optional `scale` field is `"raw"` (original linear scale, the default)
+#'     The optional `scale` field is `"raw"` (default, original linear scale)
 #'     or `"log"` (natural logarithm), `"log2"`, `"log10"`, or `"logx"`.
 #'     `"logx"` denotes a transformed logarithmic or log-like analysis scale
 #'     (for example, CLR, ALR, or VSN) whose original abundance cannot be
@@ -50,11 +50,11 @@
 #' Rows (variables) and columns (samples) are handled independently. Supplied
 #' names must be complete (no `NA` or empty strings) and unique within each
 #' axis. When abundance and the corresponding annotation table both have
-#' names, their name sets must match exactly; `rowData` or `colData` is reordered
+#' names, the sets must match. The constructor reorders `rowData` or `colData`
 #' to match abundance, without reordering the abundance values. When only one
 #' component has names, the other inherits them by position. When neither has
 #' names, variable names are generated as `V1`, `V2`, ... and sample names as
-#' `S1`, `S2`, ... . Annotation tables must have the corresponding number of rows.
+#' `S1`, `S2`, ... . Annotation tables must have the matching number of rows.
 #'
 #' We recommend supplying matching names on all three components whenever
 #' possible: row and column names on abundance, variable row names on `rowData`,
@@ -63,7 +63,7 @@
 #' Omitted names remain supported through the inheritance and generation rules.
 #' Ordinary `variable` and `sample` annotation columns are not identity keys.
 #'
-#' The resolved names are stored on the object, annotation tables, and underlying
+#' Resolved names are stored on the object, annotation tables and underlying
 #' assay. Even `assay(x, withDimnames = FALSE)` has the resolved names. The
 #' `checkDimnames` argument cannot disable these naming rules. Replacing names
 #' with [rownames<-], [colnames<-], or [dimnames<-] requires complete, unique
@@ -162,12 +162,12 @@ methods::setMethod("show", "GlycomicSE", function(object) {
 #' 1. Exactly one assay is allowed. Extra assays are rejected to avoid
 #'    ambiguous glycoproteomics measurements.
 #' 2. The assay must contain only non-negative values when `scale` is `"raw"`.
-#'    Negative values are allowed for `"log"`, `"log2"`, `"log10"`, and `"logx"` scales.
+#'    The `"log"`, `"log2"`, `"log10"` and `"logx"` scales allow negatives.
 #' 3. `rowData` must contain `protein`, `protein_site`, and
 #'    `glycan_composition` columns. The `protein` column must be character,
 #'    `protein_site` must be integer-like, and `glycan_composition` must be a
 #'    `glyrepr::glycan_composition()` vector. A `glycan_structure` column is
-#'    optional, but if present it must be a `glyrepr::glycan_structure()` vector.
+#'    optional. If present, it must be a `glyrepr::glycan_structure()` vector.
 #' 4. `metadata` must contain a `glycan_type` field.
 #'
 #' Each row represents a glycopeptide or glycoform. Use [rowData()] to
@@ -175,17 +175,17 @@ methods::setMethod("show", "GlycomicSE", function(object) {
 #'
 #' @param abundance A numeric abundance matrix with glycopeptides or glycoforms
 #'   as rows and samples as columns.
-#' @param ... Arguments passed to [SummarizedExperiment::SummarizedExperiment()].
-#'   - `rowData`: A `S4Vectors::DataFrame()` with at least the following columns:
+#' @param ... Passed to [SummarizedExperiment::SummarizedExperiment()].
+#'   - `rowData`: A `S4Vectors::DataFrame()` with these columns:
 #'     - `protein`: required, a character vector
 #'     - `protein_site`: required, an integer-like vector
-#'     - `glycan_composition`: required, a `glyrepr::glycan_composition()` vector
+#'     - `glycan_composition`: required `glyrepr::glycan_composition()` vector
 #'     - `glycan_structure`: optional, a `glyrepr::glycan_structure()` vector
 #'   - `colData`: A `S4Vectors::DataFrame()`.
 #'   - `metadata`: A list. It must include a `glycan_type` field with one of
 #'     `"N"`, `"O"`, `"O-GalNAc"`, `"O-Man"`, `"O-Fuc"`, `"O-GlcNAc"`,
 #'     `"O-Glc"`, `"HMO"`, `"GSL"`, `"GAG"`, `"GPI"`, or `"others"`.
-#'     The optional `scale` field is `"raw"` (original linear scale, the default)
+#'     The optional `scale` field is `"raw"` (default, original linear scale)
 #'     or `"log"` (natural logarithm), `"log2"`, `"log10"`, or `"logx"`.
 #'     `"logx"` denotes a transformed logarithmic or log-like analysis scale
 #'     (for example, CLR, ALR, or VSN) whose original abundance cannot be
@@ -300,7 +300,10 @@ methods::setMethod("show", "GlycoproteomicSE", function(object) {
 
     cli::cli_h1(class_name)
     cli::cli_alert_info(
-        "Abundance assay: {.val {ncol(object)}} samples, {.val {nrow(object)}} variables"
+        paste(
+            "Abundance assay: {.val {ncol(object)}}",
+            "samples, {.val {nrow(object)}} variables"
+        )
     )
     cli::cli_alert_info("Glycan type: {meta$glycan_type}")
     cli::cli_alert_info(row_data_msg)
@@ -542,14 +545,20 @@ S4Vectors::setValidity2("GlycoproteomicSE", function(object) {
     ) {
         msg <- c(
             msg,
-            "`@rowData$glycan_composition` must be `glyrepr::glycan_composition()`"
+            paste(
+                "`@rowData$glycan_composition` must",
+                "be `glyrepr::glycan_composition()`"
+            )
         )
     }
     if ("glycan_structure" %in% colnames(row_data)) {
         if (!glyrepr::is_glycan_structure(row_data$glycan_structure)) {
             msg <- c(
                 msg,
-                "`@rowData$glycan_structure` must be `glyrepr::glycan_structure()`"
+                paste(
+                    "`@rowData$glycan_structure` must",
+                    "be `glyrepr::glycan_structure()`"
+                )
             )
         }
     }

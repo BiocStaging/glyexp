@@ -19,8 +19,8 @@
 #'   and must be renamed before this operation.
 #'   For example, `"{gene}-{glycan_composition}"` would produce "GENE1-Hex(5)".
 #'   If `NULL` (default), the class determines the format.
-#' @param unique_suffix A string pattern for making IDs unique when duplicates exist.
-#'   Must contain `{N}` which will be replaced with the numeric suffix (1, 2, 3...).
+#' @param unique_suffix A suffix pattern for resolving duplicate IDs.
+#'   Include `{N}` for the numeric suffix (1, 2, 3, ...).
 #'   Default is `"-{N}"` which produces IDs like "Hex(5)-1", "Hex(5)-2".
 #'
 #' @return `exp` with standardized variable IDs. The input container class is
@@ -29,7 +29,10 @@
 #' @examples
 #' standardize_variable(real_experiment2[1:3, ])
 #' standardize_variable(real_experiment[1:3, ])
-#' standardize_variable(real_experiment[1:3, ], format = "{protein}-{glycan_composition}")
+#' standardize_variable(
+#'     real_experiment[1:3, ],
+#'     format = "{protein}-{glycan_composition}"
+#' )
 #'
 #' @export
 standardize_variable <- function(exp, format = NULL, unique_suffix = "-{N}") {
@@ -113,7 +116,10 @@ standardize_variable <- function(exp, format = NULL, unique_suffix = "-{N}") {
         "glycomics" = {
             if (!"glycan_composition" %in% colnames(var_info)) {
                 cli::cli_abort(
-                    "glycan_composition column is required for glycomics experiments."
+                    paste(
+                        "glycan_composition column is",
+                        "required for glycomics experiments."
+                    )
                 )
             }
             "{glycan_composition}"
@@ -121,7 +127,10 @@ standardize_variable <- function(exp, format = NULL, unique_suffix = "-{N}") {
         "glycoproteomics" = {
             if (!"glycan_composition" %in% colnames(var_info)) {
                 cli::cli_abort(
-                    "glycan_composition column is required for glycoproteomics experiments."
+                    paste(
+                        "glycan_composition column is required",
+                        "for glycoproteomics experiments."
+                    )
                 )
             }
             "{protein}-{protein_site}-{glycan_composition}"
@@ -133,11 +142,7 @@ standardize_variable <- function(exp, format = NULL, unique_suffix = "-{N}") {
 #' Ensure variable IDs are unique by adding numeric suffixes
 #' @keywords internal
 .ensure_unique <- function(vars, unique_suffix) {
-    if (length(vars) == 0) {
-        return(vars)
-    }
-
-    if (length(unique(vars)) == length(vars)) {
+    if (!anyDuplicated(vars)) {
         return(vars)
     }
 

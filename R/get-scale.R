@@ -1,13 +1,13 @@
 #' Get the abundance scale of an experiment
 #'
 #' Extract the `scale` field from the metadata of a [GlycomicSE()] or
-#' [GlycoproteomicSE()] object without inferring or transforming abundance values.
+#' [GlycoproteomicSE()] object. The assay values are left unchanged.
 #'
 #' @param exp A [GlycomicSE()] or [GlycoproteomicSE()] object.
 #'
 #' @returns A character string giving the abundance scale: `"raw"`, `"log"`
 #'   (natural logarithm), `"log2"`, `"log10"`, or `"logx"` (a transformed
-#'   logarithmic or log-like scale). Returns `NULL` if the metadata field is absent.
+#'   logarithmic or log-like scale). Returns `NULL` for an absent field.
 #' @seealso [S4Vectors::metadata()], [get_glycan_type()]
 #' @examples
 #' get_scale(real_experiment)

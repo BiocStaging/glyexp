@@ -23,7 +23,7 @@ These two functions provide a way to rename columns in the sample or variable
 information of a \code{SummarizedExperiment}.
 
 The same syntax as \code{dplyr::rename()} is used.
-For example, to rename the "group" column in the sample information tibble to "condition",
+To rename the sample annotation "group" to "condition",
 use \code{rename_col(exp, condition = group)}.
 Rename ordinary annotations with these verbs. Use \code{mutate_col()} or
 \code{mutate_row()} to change the dimension names.

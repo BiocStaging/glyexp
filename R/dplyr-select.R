@@ -6,7 +6,7 @@
 #' the `group` sample annotation. Dimension names are preserved automatically.
 #'
 #' @param exp A `SummarizedExperiment` object.
-#' @param ... <[`data-masking`][rlang::args_data_masking]> Column names to select.
+#' @param ... <[`data-masking`][rlang::args_data_masking]> Columns to keep.
 #'   If empty, all annotations on the selected axis are discarded.
 #'
 #' @return An object of the same class as `exp`.
@@ -42,7 +42,7 @@ select_row <- function(exp, ...) {
 }
 
 
-# Internal function that handles the common logic for both select_col and select_row
+# Shared implementation of select_col() and select_row().
 select_info_data <- function(exp, id_column, ...) {
     info_field <- tidy_data_name(id_column)
 
@@ -108,15 +108,9 @@ validate_selection <- function(
                     ) {
                         abort_missing_tidy_identifier(info_type)
                     }
-                    cli::cli_abort(
-                        c(
-                            "You should not explicitly select or deselect the {.val {info_type}} column in `{data_name}`.",
-                            "i" = "The {.val {info_type}} column will be handled by `select_col()` or `select_row()` automatically."
-                        ),
-                        call = NULL
-                    )
+                    abort_select_identifier(info_type, data_name)
                 } else {
-                    # Re-add the ID column to the prototype for accurate error message
+                    # Restore the ID in the diagnostic prototype.
                     prototype_with_id <- dplyr::mutate(
                         prototype,
                         "{info_type}" := character(0),
@@ -131,5 +125,21 @@ validate_selection <- function(
             }
             stop(e)
         }
+    )
+}
+
+abort_select_identifier <- function(info_type, data_name) {
+    cli::cli_abort(
+        c(
+            paste(
+                "You should not explicitly select or deselect",
+                "the {.val {info_type}} column in `{data_name}`."
+            ),
+            "i" = paste(
+                "The {.val {info_type}} column will be handled by",
+                "`select_col()` or `select_row()` automatically."
+            )
+        ),
+        call = NULL
     )
 }

@@ -57,7 +57,7 @@ or \code{mutate_row(.variable = ...)} can be used to create the missing names.
 exp <- real_experiment[1:6, ] |>
   mutate_row(type = "glycopeptide")
 
-# Add a new column to sample information tibble or variable information tibble
+# Add a sample or variable annotation
 exp |>
   mutate_col(new_column = 1) |>
   colData()

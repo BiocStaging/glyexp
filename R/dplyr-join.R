@@ -21,7 +21,7 @@
 #' @param exp A `SummarizedExperiment` object.
 #' @param y A data frame to join to `colData(exp)` or `rowData(exp)`.
 #' @param by A join specification created with [dplyr::join_by()], or a
-#'   character vector of variables to join by. See [dplyr::left_join()] for details.
+#'   character vector of keys. See [dplyr::left_join()] for details.
 #' @param ... Other arguments passed to the underlying dplyr join function,
 #'   except `relationship` which is locked to "many-to-one".
 #'
@@ -159,26 +159,15 @@ join_info_data <- function(
     dim_name,
     ...
 ) {
-    # Input validation
     info_field <- tidy_data_name(id_column)
-
-    # Check if user tries to specify relationship parameter
-    dots <- list(...)
-    if ("relationship" %in% names(dots)) {
-        cli::cli_abort(
-            c(
-                "The {.arg relationship} parameter is locked to \"many-to-one\".",
-                "i" = "This ensures that the number of {dim_name} never increases, which would violate experiment object assumptions."
-            ),
-            call = NULL
-        )
+    if ("relationship" %in% names(list(...))) {
+        abort_join_relationship(dim_name)
     }
 
     # The internal position key must not participate in a user-supplied join.
     # A collision can rename the key or make a natural join filter on it.
     check_reserved_tidy_columns(y, tidy_position_column(), "y")
 
-    # Get original data
     original_data <- tidy_info_data(exp, id_column)
 
     new_data <- try_join(
@@ -199,6 +188,19 @@ join_info_data <- function(
         abort_reserved_tidy_column(id_column, info_field)
     }
     update_se_info(exp, new_data, id_column, subset = TRUE)
+}
+
+abort_join_relationship <- function(dim_name) {
+    cli::cli_abort(
+        c(
+            'The {.arg relationship} parameter is locked to "many-to-one".',
+            "i" = paste(
+                "This ensures that the number of {dim_name} never increases,",
+                "which would violate experiment object assumptions."
+            )
+        ),
+        call = NULL
+    )
 }
 
 # Wrapper for dplyr join functions that provides better error messages
@@ -253,7 +255,10 @@ abort_join <- function(e, x, y, info_field, id_column, dim_name) {
             c(
                 "Join columns are missing.",
                 "i" = "Check the join keys in `{info_field}` and the new data.",
-                "i" = "Available columns in `{info_field}`: {.field {available}}",
+                "i" = paste(
+                    "Available columns in `{info_field}`:",
+                    "{.field {available}}"
+                ),
                 "i" = "Available columns in new data: {.field {colnames(y)}}"
             ),
             call = NULL

@@ -5,7 +5,7 @@
 #' information of a `SummarizedExperiment`.
 #'
 #' The same syntax as `dplyr::rename()` is used.
-#' For example, to rename the "group" column in the sample information tibble to "condition",
+#' To rename the sample annotation "group" to "condition",
 #' use `rename_col(exp, condition = group)`.
 #' Rename ordinary annotations with these verbs. Use `mutate_col()` or
 #' `mutate_row()` to change the dimension names.
@@ -46,7 +46,7 @@ rename_row <- function(exp, ...) {
     )
 }
 
-# Internal function that handles the common logic for both rename_col and rename_row
+# Shared implementation of rename_col() and rename_row().
 rename_info_data <- function(exp, id_column, ...) {
     info_field <- tidy_data_name(id_column)
 
@@ -106,11 +106,14 @@ validate_rename <- function(prototype, data_name, info_type, id_exists, ...) {
                         abort_missing_tidy_identifier(info_type)
                     }
                     cli::cli_abort(
-                        "You could not rename the {.val {info_type}} column in `{data_name}`.",
+                        paste(
+                            "You could not rename the {.val {info_type}}",
+                            "column in `{data_name}`."
+                        ),
                         call = NULL
                     )
                 } else {
-                    # Re-add the ID column to the prototype for accurate error message
+                    # Restore the ID in the diagnostic prototype.
                     prototype_with_id <- dplyr::mutate(
                         prototype,
                         "{info_type}" := character(0),

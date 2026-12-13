@@ -12,7 +12,7 @@ arrange_row(exp, ...)
 \arguments{
 \item{exp}{A \code{SummarizedExperiment} object.}
 
-\item{...}{<\code{\link[rlang:args_data_masking]{data-masking}}> Variables to arrange by,
+\item{...}{<\code{\link[rlang:args_data_masking]{data-masking}}> Sort keys,
 passed to \code{dplyr::arrange()} internally.}
 }
 \value{

@@ -12,7 +12,7 @@ filter_row(exp, ..., .drop_levels = FALSE)
 \arguments{
 \item{exp}{A \code{SummarizedExperiment} object.}
 
-\item{...}{<\code{\link[rlang:args_data_masking]{data-masking}}> Expression to filter samples or variables.
+\item{...}{<\code{\link[rlang:args_data_masking]{data-masking}}> Filter conditions
 passed to \code{\link[dplyr:filter]{dplyr::filter()}} internally.}
 
 \item{.drop_levels}{Logical. If \code{TRUE}, drop unused factor levels for columns
@@ -33,9 +33,7 @@ with condition \code{group == "HC"},
 and then updates the expression matrix accordingly.
 }
 \details{
-One difference between \code{filter_col()} or \code{filter_row()} and \link[dplyr:filter]{dplyr::filter} is that,
-when filtering on factor columns, unused levels can be dropped by setting
-\code{.drop_levels} to \code{TRUE}.
+When filtering on factors, set \code{.drop_levels = TRUE} to drop unused levels.
 }
 \section{Identifier columns}{
 

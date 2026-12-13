@@ -46,11 +46,11 @@ slice_min_row(exp, order_by, ..., n, prop, with_ties = TRUE, na_rm = FALSE)
 integer row positions. For \code{slice_max()} and \code{slice_min()}, variables to
 order by. Other arguments passed to the corresponding dplyr function.}
 
-\item{n}{For \code{slice_head()}, \code{slice_tail()}, \code{slice_sample()}, \code{slice_max()},
-and \code{slice_min()}, the number of rows to select.}
+\item{n}{For \code{slice_head()}, \code{slice_tail()}, \code{slice_sample()},
+\code{slice_max()} and \code{slice_min()}, the number of rows to select.}
 
-\item{prop}{For \code{slice_head()}, \code{slice_tail()}, \code{slice_sample()}, \code{slice_max()},
-and \code{slice_min()}, the proportion of rows to select.}
+\item{prop}{For \code{slice_head()}, \code{slice_tail()}, \code{slice_sample()},
+\code{slice_max()} and \code{slice_min()}, the proportion of rows to select.}
 
 \item{weight_by}{For \code{slice_sample()}, sampling weights.}
 
@@ -60,7 +60,7 @@ and \code{slice_min()}, the proportion of rows to select.}
 
 \item{with_ties}{For \code{slice_max()} and \code{slice_min()}, should ties be kept?}
 
-\item{na_rm}{For \code{slice_max()} and \code{slice_min()}, should missing values be removed?}
+\item{na_rm}{Remove missing values in \code{slice_max()} and \code{slice_min()}?}
 }
 \value{
 An object of the same class as \code{exp}.
@@ -68,7 +68,7 @@ An object of the same class as \code{exp}.
 \description{
 Slice the sample or variable information of a \code{SummarizedExperiment}.
 
-These functions provide row-wise slicing operations similar to dplyr's slice functions.
+These functions follow dplyr's row slicing conventions.
 They select rows by position or based on values in specified columns,
 and update the expression matrix accordingly to match the new selection.
 \itemize{

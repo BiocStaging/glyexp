@@ -12,12 +12,10 @@
 #' and then updates the expression matrix accordingly.
 #'
 #' @details
-#' One difference between `filter_col()` or `filter_row()` and [dplyr::filter] is that,
-#' when filtering on factor columns, unused levels can be dropped by setting
-#' `.drop_levels` to `TRUE`.
+#' When filtering on factors, set `.drop_levels = TRUE` to drop unused levels.
 #'
 #' @param exp A `SummarizedExperiment` object.
-#' @param ... <[`data-masking`][rlang::args_data_masking]> Expression to filter samples or variables.
+#' @param ... <[`data-masking`][rlang::args_data_masking]> Filter conditions
 #'   passed to [dplyr::filter()] internally.
 #' @param .drop_levels Logical. If `TRUE`, drop unused factor levels for columns
 #'   referenced in the filtering expressions.
@@ -65,7 +63,7 @@ filter_row <- function(exp, ..., .drop_levels = FALSE) {
     )
 }
 
-# Internal function that handles the common logic for both filter_col and filter_row
+# Shared implementation of filter_col() and filter_row().
 filter_info_data <- function(
     exp,
     id_column,

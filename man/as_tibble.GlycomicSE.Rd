@@ -22,7 +22,7 @@
 \arguments{
 \item{x}{A \code{\link[=GlycomicSE]{GlycomicSE()}} or \code{\link[=GlycoproteomicSE]{GlycoproteomicSE()}} object.}
 
-\item{sample_cols, var_cols}{Tidy-select expressions selecting annotations from
+\item{sample_cols, var_cols}{Tidy-select expressions for annotations in
 \code{colData(x)} and \code{rowData(x)}, respectively. Defaults to all columns.
 Use \code{NULL} to omit annotations.}
 
@@ -30,7 +30,7 @@ Use \code{NULL} to omit annotations.}
 }
 \value{
 A tibble with \code{.sample}, sample annotations, \code{.variable}, variable
-annotations, and \code{value} columns. Conflicting annotation names receive unique
+annotations and \code{value}. Conflicting annotation names receive unique
 suffixes; ordinary \code{sample} and \code{variable} annotations are preserved.
 \code{.sample}, \code{.variable}, and \code{value} retain their names.
 }

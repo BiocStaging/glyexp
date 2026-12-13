@@ -88,9 +88,9 @@ These methods preserve the complete, unique axis-name contract of
 \code{\link[=GlycomicSE]{GlycomicSE()}} and \code{\link[=GlycoproteomicSE]{GlycoproteomicSE()}} during common SE operations.
 Repeated row or column selections, and binding objects with overlapping
 names on the bound axis, now error instead of returning an invalid object.
-Returned glyco-omics objects must also retain their required annotation fields.
+Results must also retain the required annotation fields.
 Use distinct observation identifiers before binding; keep repeated biological
-labels in annotation columns. Subsetting to zero rows or columns is supported.
+labels in annotation columns. Subsets can have zero rows or columns.
 }
 \details{
 \code{names(x) <- value} is equivalent to replacing row names. Replacing \code{colData}

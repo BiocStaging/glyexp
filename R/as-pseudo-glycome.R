@@ -180,7 +180,10 @@ as_pseudo_glycomes <- function(
             !identical(sort(names(glycosite)), c("protein", "protein_site"))
     ) {
         cli::cli_abort(
-            "{.arg glycosite} must be a named list with {.field protein} and {.field protein_site}."
+            paste(
+                "{.arg glycosite} must be a named list with",
+                "{.field protein} and {.field protein_site}."
+            )
         )
     }
 
@@ -211,7 +214,10 @@ as_pseudo_glycomes <- function(
     rows <- which(matches)
     if (length(rows) == 0L) {
         cli::cli_abort(
-            "No rows found for glycosite {.val {protein}-{as.integer(protein_site)}}."
+            paste(
+                "No rows found for glycosite",
+                "{.val {protein}-{as.integer(protein_site)}}."
+            )
         )
     }
     rows
@@ -225,7 +231,10 @@ as_pseudo_glycomes <- function(
 .validate_complete_glycosites <- function(row_data) {
     if (anyNA(row_data$protein) || anyNA(row_data$protein_site)) {
         cli::cli_abort(
-            "`protein` and `protein_site` must be complete to split by glycosite."
+            paste(
+                "`protein` and `protein_site` must",
+                "be complete to split by glycosite."
+            )
         )
     }
     invisible(NULL)
@@ -398,7 +407,7 @@ as_pseudo_glycomes <- function(
     S4Vectors::DataFrame(row_data, row.names = row_names)
 }
 
-# Resolve scale without inferring it from values or treating invalid labels as raw.
+# Use the declared scale and reject invalid labels.
 .pseudo_glycome_scale <- function(meta_data) {
     if (!"scale" %in% names(meta_data)) {
         return("raw")
@@ -407,19 +416,28 @@ as_pseudo_glycomes <- function(
     if (identical(scale, "logx")) {
         cli::cli_abort(c(
             "Cannot aggregate pseudo-glycomes with scale {.val logx}.",
-            "i" = "Original abundances cannot be recovered from this scale alone.",
-            "i" = "Supply linear abundances or a known pure logarithmic scale; do not just relabel transformed data."
+            "i" = paste(
+                "Original abundances cannot be",
+                "recovered from this scale alone."
+            ),
+            "i" = paste(
+                "Supply linear abundances or a known pure logarithmic",
+                "scale; do not just relabel transformed data."
+            )
         ))
     }
     if (!checkmate::test_choice(scale, c("raw", "log", "log2", "log10"))) {
         cli::cli_abort(
-            "Pseudo-glycome metadata {.field scale} must be one of {.val raw}, {.val log}, {.val log2}, or {.val log10}."
+            paste(
+                "Pseudo-glycome metadata {.field scale} must be one of",
+                "{.val raw}, {.val log}, {.val log2}, or {.val log10}."
+            )
         )
     }
     scale
 }
 
-# Aggregate non-missing linear abundances while retaining logarithmic coordinates.
+# Aggregate linear abundances while retaining logarithmic coordinates.
 .aggregate_pseudo_glycome_logs <- function(values, aggr_method, scale) {
     values <- values[!is.na(values)]
     n <- length(values)

@@ -3,7 +3,7 @@
 #' @description
 #' Slice the sample or variable information of a `SummarizedExperiment`.
 #'
-#' These functions provide row-wise slicing operations similar to dplyr's slice functions.
+#' These functions follow dplyr's row slicing conventions.
 #' They select rows by position or based on values in specified columns,
 #' and update the expression matrix accordingly to match the new selection.
 #'
@@ -18,13 +18,13 @@
 #' @param ... <[`data-masking`][rlang::args_data_masking]> For `slice_*()`,
 #'   integer row positions. For `slice_max()` and `slice_min()`, variables to
 #'   order by. Other arguments passed to the corresponding dplyr function.
-#' @param n For `slice_head()`, `slice_tail()`, `slice_sample()`, `slice_max()`,
-#'   and `slice_min()`, the number of rows to select.
-#' @param prop For `slice_head()`, `slice_tail()`, `slice_sample()`, `slice_max()`,
-#'   and `slice_min()`, the proportion of rows to select.
+#' @param n For `slice_head()`, `slice_tail()`, `slice_sample()`,
+#'   `slice_max()` and `slice_min()`, the number of rows to select.
+#' @param prop For `slice_head()`, `slice_tail()`, `slice_sample()`,
+#'   `slice_max()` and `slice_min()`, the proportion of rows to select.
 #' @param order_by For `slice_max()` and `slice_min()`, variable to order by.
 #' @param with_ties For `slice_max()` and `slice_min()`, should ties be kept?
-#' @param na_rm For `slice_max()` and `slice_min()`, should missing values be removed?
+#' @param na_rm Remove missing values in `slice_max()` and `slice_min()`?
 #' @param weight_by For `slice_sample()`, sampling weights.
 #' @param replace For `slice_sample()`, should sampling be with replacement?
 #'

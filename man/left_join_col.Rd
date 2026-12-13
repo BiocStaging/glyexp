@@ -33,7 +33,7 @@ anti_join_row(exp, y, by = NULL, ...)
 \item{y}{A data frame to join to \code{colData(exp)} or \code{rowData(exp)}.}
 
 \item{by}{A join specification created with \code{\link[dplyr:join_by]{dplyr::join_by()}}, or a
-character vector of variables to join by. See \code{\link[dplyr:mutate-joins]{dplyr::left_join()}} for details.}
+character vector of keys. See \code{\link[dplyr:mutate-joins]{dplyr::left_join()}} for details.}
 
 \item{...}{Other arguments passed to the underlying dplyr join function,
 except \code{relationship} which is locked to "many-to-one".}

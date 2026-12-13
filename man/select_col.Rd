@@ -12,7 +12,7 @@ select_row(exp, ...)
 \arguments{
 \item{exp}{A \code{SummarizedExperiment} object.}
 
-\item{...}{<\code{\link[rlang:args_data_masking]{data-masking}}> Column names to select.
+\item{...}{<\code{\link[rlang:args_data_masking]{data-masking}}> Columns to keep.
 If empty, all annotations on the selected axis are discarded.}
 }
 \value{

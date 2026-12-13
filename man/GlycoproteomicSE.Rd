@@ -23,20 +23,20 @@ GlycoproteomicSE(abundance, ...)
 \item{abundance}{A numeric abundance matrix with glycopeptides or glycoforms
 as rows and samples as columns.}
 
-\item{...}{Arguments passed to \code{\link[SummarizedExperiment:SummarizedExperiment-class]{SummarizedExperiment::SummarizedExperiment()}}.
+\item{...}{Passed to \code{\link[SummarizedExperiment:SummarizedExperiment-class]{SummarizedExperiment::SummarizedExperiment()}}.
 \itemize{
-\item \code{rowData}: A \code{S4Vectors::DataFrame()} with at least the following columns:
+\item \code{rowData}: A \code{S4Vectors::DataFrame()} with these columns:
 \itemize{
 \item \code{protein}: required, a character vector
 \item \code{protein_site}: required, an integer-like vector
-\item \code{glycan_composition}: required, a \code{glyrepr::glycan_composition()} vector
+\item \code{glycan_composition}: required \code{glyrepr::glycan_composition()} vector
 \item \code{glycan_structure}: optional, a \code{glyrepr::glycan_structure()} vector
 }
 \item \code{colData}: A \code{S4Vectors::DataFrame()}.
 \item \code{metadata}: A list. It must include a \code{glycan_type} field with one of
 \code{"N"}, \code{"O"}, \code{"O-GalNAc"}, \code{"O-Man"}, \code{"O-Fuc"}, \code{"O-GlcNAc"},
 \code{"O-Glc"}, \code{"HMO"}, \code{"GSL"}, \code{"GAG"}, \code{"GPI"}, or \code{"others"}.
-The optional \code{scale} field is \code{"raw"} (original linear scale, the default)
+The optional \code{scale} field is \code{"raw"} (default, original linear scale)
 or \code{"log"} (natural logarithm), \code{"log2"}, \code{"log10"}, or \code{"logx"}.
 \code{"logx"} denotes a transformed logarithmic or log-like analysis scale
 (for example, CLR, ALR, or VSN) whose original abundance cannot be
@@ -62,12 +62,12 @@ with additional Glycoverse validation:
 \item Exactly one assay is allowed. Extra assays are rejected to avoid
 ambiguous glycoproteomics measurements.
 \item The assay must contain only non-negative values when \code{scale} is \code{"raw"}.
-Negative values are allowed for \code{"log"}, \code{"log2"}, \code{"log10"}, and \code{"logx"} scales.
+The \code{"log"}, \code{"log2"}, \code{"log10"} and \code{"logx"} scales allow negatives.
 \item \code{rowData} must contain \code{protein}, \code{protein_site}, and
 \code{glycan_composition} columns. The \code{protein} column must be character,
 \code{protein_site} must be integer-like, and \code{glycan_composition} must be a
 \code{glyrepr::glycan_composition()} vector. A \code{glycan_structure} column is
-optional, but if present it must be a \code{glyrepr::glycan_structure()} vector.
+optional. If present, it must be a \code{glyrepr::glycan_structure()} vector.
 \item \code{metadata} must contain a \code{glycan_type} field.
 }
 
@@ -90,11 +90,11 @@ applied. Constructors never infer the base or transform abundance values.
 Rows (variables) and columns (samples) are handled independently. Supplied
 names must be complete (no \code{NA} or empty strings) and unique within each
 axis. When abundance and the corresponding annotation table both have
-names, their name sets must match exactly; \code{rowData} or \code{colData} is reordered
+names, the sets must match. The constructor reorders \code{rowData} or \code{colData}
 to match abundance, without reordering the abundance values. When only one
 component has names, the other inherits them by position. When neither has
 names, variable names are generated as \code{V1}, \code{V2}, ... and sample names as
-\code{S1}, \code{S2}, ... . Annotation tables must have the corresponding number of rows.
+\code{S1}, \code{S2}, ... . Annotation tables must have the matching number of rows.
 
 We recommend supplying matching names on all three components whenever
 possible: row and column names on abundance, variable row names on \code{rowData},
@@ -103,7 +103,7 @@ or mismatched identities early; a different order is aligned automatically.
 Omitted names remain supported through the inheritance and generation rules.
 Ordinary \code{variable} and \code{sample} annotation columns are not identity keys.
 
-The resolved names are stored on the object, annotation tables, and underlying
+Resolved names are stored on the object, annotation tables and underlying
 assay. Even \code{assay(x, withDimnames = FALSE)} has the resolved names. The
 \code{checkDimnames} argument cannot disable these naming rules. Replacing names
 with \link{rownames<-}, \link{colnames<-}, or \link{dimnames<-} requires complete, unique

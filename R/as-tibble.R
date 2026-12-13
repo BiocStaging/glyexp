@@ -7,12 +7,12 @@
 #' are represented by `NA_character_`. Annotations are matched by position.
 #'
 #' @param x A [GlycomicSE()] or [GlycoproteomicSE()] object.
-#' @param sample_cols,var_cols Tidy-select expressions selecting annotations from
+#' @param sample_cols,var_cols Tidy-select expressions for annotations in
 #'   `colData(x)` and `rowData(x)`, respectively. Defaults to all columns.
 #'   Use `NULL` to omit annotations.
 #' @param ... Ignored.
 #' @return A tibble with `.sample`, sample annotations, `.variable`, variable
-#'   annotations, and `value` columns. Conflicting annotation names receive unique
+#'   annotations and `value`. Conflicting annotation names receive unique
 #'   suffixes; ordinary `sample` and `variable` annotations are preserved.
 #'   `.sample`, `.variable`, and `value` retain their names.
 #' @name as_tibble.GlycomicSE
@@ -65,7 +65,7 @@ as_tibble.GlycoproteomicSE <- function(
     ))[-seq_len(3)]
     names(samples) <- utils::head(annotation_names, ncol(samples))
     names(variables) <- utils::tail(annotation_names, ncol(variables))
-    # Assemble evaluated columns outside tibble's data mask so annotations cannot
+    # Build columns outside the data mask so annotations cannot
     # shadow the local identifiers, indices, or experiment used for abundance.
     columns <- c(
         list(.sample = sample_ids[sample_index]),

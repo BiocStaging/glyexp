@@ -43,7 +43,7 @@
 #' exp <- real_experiment[1:6, ] |>
 #'   mutate_row(type = "glycopeptide")
 #'
-#' # Add a new column to sample information tibble or variable information tibble
+#' # Add a sample or variable annotation
 #' exp |>
 #'   mutate_col(new_column = 1) |>
 #'   colData()
@@ -88,7 +88,7 @@ mutate_row <- function(exp, ...) {
 }
 
 
-# Internal function that handles the common logic for both mutate_col and mutate_row
+# Shared implementation of mutate_col() and mutate_row().
 mutate_info_data <- function(
     exp,
     quos,

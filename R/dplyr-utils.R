@@ -47,7 +47,10 @@ abort_missing_tidy_identifier <- function(id_column) {
 
     cli::cli_abort(
         c(
-            "Cannot use {.field {id_column}} because `{dimnames_accessor}` does not exist.",
+            paste(
+                "Cannot use {.field {id_column}} because",
+                "`{dimnames_accessor}` does not exist."
+            ),
             "i" = "Create it with `{mutate_verb}(exp, {id_column} = ...)`."
         ),
         call = NULL
@@ -105,7 +108,10 @@ tidy_position_column <- function() {
 abort_reserved_tidy_column <- function(column, data_name) {
     cli::cli_abort(
         c(
-            "Column {.field {column}} in `{data_name}` is reserved for dimension names.",
+            paste(
+                "Column {.field {column}} in `{data_name}`",
+                "is reserved for dimension names."
+            ),
             "i" = "Choose a different metadata column name."
         ),
         call = NULL

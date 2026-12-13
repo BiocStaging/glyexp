@@ -17,8 +17,8 @@ and must be renamed before this operation.
 For example, \code{"{gene}-{glycan_composition}"} would produce "GENE1-Hex(5)".
 If \code{NULL} (default), the class determines the format.}
 
-\item{unique_suffix}{A string pattern for making IDs unique when duplicates exist.
-Must contain \code{{N}} which will be replaced with the numeric suffix (1, 2, 3...).
+\item{unique_suffix}{A suffix pattern for resolving duplicate IDs.
+Include \code{{N}} for the numeric suffix (1, 2, 3, ...).
 Default is \code{"-{N}"} which produces IDs like "Hex(5)-1", "Hex(5)-2".}
 }
 \value{
@@ -41,6 +41,9 @@ a unique integer suffix is appended using the \code{unique_suffix} pattern.
 \examples{
 standardize_variable(real_experiment2[1:3, ])
 standardize_variable(real_experiment[1:3, ])
-standardize_variable(real_experiment[1:3, ], format = "{protein}-{glycan_composition}")
+standardize_variable(
+    real_experiment[1:3, ],
+    format = "{protein}-{glycan_composition}"
+)
 
 }
