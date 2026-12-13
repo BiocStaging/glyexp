@@ -1,3 +1,14 @@
+#' @details
+#' Use [GlycomicSE()] or [GlycoproteomicSE()] to assemble an experiment.
+#' Inspect its assay and annotations with [assay()], [rowData()] and
+#' [colData()]. Use [filter_col()] to select samples and [filter_row()] to
+#' select molecules. [summarize_experiment()] counts identifications.
+#' [as_pseudo_glycome()] aggregates glycopeptide abundances by glycan.
+#'
+#' @examples
+#' x <- filter_col(real_experiment, group == "H")
+#' dim(assay(x))
+#' head(rowData(x)$protein)
 #' @keywords internal
 "_PACKAGE"
 

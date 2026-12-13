@@ -8,7 +8,19 @@
 \description{
 \if{html}{\figure{logo.png}{options: style='float: right' alt='logo' width='120'}}
 
-Provides a tidy data framework for managing glycoproteomics and glycomics experimental data. The 'GlycomicSE' and 'GlycoproteomicSE' classes extend 'SummarizedExperiment' with validated glycomics and glycoproteomics schemas. The package provides dplyr-style data manipulation functions (filter, mutate, select, arrange, slice, join) for seamless data wrangling. As the data core of the 'glycoverse' ecosystem, it provides consistent interfaces for data exchange and analysis workflows.
+Organizes glycomics and glycoproteomics measurements from mass spectrometry experiments. The 'GlycomicSE' and 'GlycoproteomicSE' classes extend 'SummarizedExperiment' to validate glycan compositions, protein sites and abundance scales. Row and column operations keep molecular annotations and sample metadata aligned with the assay. Users can summarize identifications and aggregate glycopeptide abundances by glycan across proteins or at individual glycosites.
+}
+\details{
+Use \code{\link[=GlycomicSE]{GlycomicSE()}} or \code{\link[=GlycoproteomicSE]{GlycoproteomicSE()}} to assemble an experiment.
+Inspect its assay and annotations with \code{\link[=assay]{assay()}}, \code{\link[=rowData]{rowData()}} and
+\code{\link[=colData]{colData()}}. Use \code{\link[=filter_col]{filter_col()}} to select samples and \code{\link[=filter_row]{filter_row()}} to
+select molecules. \code{\link[=summarize_experiment]{summarize_experiment()}} counts identifications.
+\code{\link[=as_pseudo_glycome]{as_pseudo_glycome()}} aggregates glycopeptide abundances by glycan.
+}
+\examples{
+x <- filter_col(real_experiment, group == "H")
+dim(assay(x))
+head(rowData(x)$protein)
 }
 \seealso{
 Useful links:

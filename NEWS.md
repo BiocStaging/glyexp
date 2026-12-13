@@ -1,4 +1,8 @@
-# glyexp (development version)
+# glyexp 0.99.0
+
+* The vignettes show how to create, validate and subset glycomics experiments using Bioconductor classes.
+* The `real_experiment2` documentation describes the 66 retained glycan compositions and explains how candidate structures were assigned.
+* `GlycomicSE()`, `GlycoproteomicSE()`, the conversion helpers, metadata joins and site-specific aggregation now have runnable examples.
 
 # glyexp 0.21.0
 

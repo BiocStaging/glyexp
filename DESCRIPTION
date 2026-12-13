@@ -1,18 +1,20 @@
 Package: glyexp
 Title: Glycoproteomics and Glycomics Experiments
-Version: 0.21.0.9000
+Version: 0.99.0
 Authors@R: 
     person("Bin", "Fu", , "23110220018@m.fudan.edu.cn", role = c("aut", "cre", "cph"),
            comment = c(ORCID = "0000-0001-8567-2997"))
-Description: Provides a tidy data framework for managing glycoproteomics and
-    glycomics experimental data. The 'GlycomicSE' and 'GlycoproteomicSE'
-    classes extend 'SummarizedExperiment' with validated glycomics and
-    glycoproteomics schemas. The package provides dplyr-style data manipulation
-    functions (filter, mutate, select, arrange, slice, join) for seamless data
-    wrangling. As the data core of the 'glycoverse' ecosystem, it provides
-    consistent interfaces for data exchange and analysis workflows.
+Description: Organizes glycomics and glycoproteomics measurements from
+    mass spectrometry experiments. The 'GlycomicSE' and 'GlycoproteomicSE'
+    classes extend 'SummarizedExperiment' to validate glycan compositions,
+    protein sites and abundance scales. Row and column operations keep
+    molecular annotations and sample metadata aligned with the assay.
+    Users can summarize identifications and aggregate glycopeptide
+    abundances by glycan across proteins or at individual glycosites.
+biocViews: DataRepresentation, Proteomics, MassSpectrometry
 License: MIT + file LICENSE
 Suggests: 
+    BiocStyle,
     conflicted,
     knitr,
     rmarkdown,
@@ -26,7 +28,7 @@ URL: https://glycoverse.github.io/glyexp/, https://github.com/glycoverse/glyexp
 Imports:
     checkmate,
     cli,
-    dplyr,
+    dplyr (>= 1.1.1),
     glue,
     glyrepr (>= 0.13.0),
     lifecycle,
