@@ -1,16 +1,2 @@
-^glyexp\.Rproj$
-^\.Rproj\.user$
-^LICENSE\.md$
-^README\.Rmd$
-^cran-comments\.md$
-^\.github$
-^codecov\.yml$
-^_pkgdown\.yml$
-^docs$
-^pkgdown$
-^\.cursor$
-^doc$
-^Meta$
 ^data-raw$
 ^\.git$
-^air\.toml$
