@@ -60,7 +60,7 @@ or \code{mutate_row(.variable = ...)} can be used to create the missing names.
 
 \examples{
 # Add a variable annotation to a bundled experiment
-exp <- real_experiment |>
+exp <- real_experiment[1:6, ] |>
   mutate_row(type = "glycopeptide")
 
 # Filter samples

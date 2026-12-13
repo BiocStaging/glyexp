@@ -50,18 +50,17 @@ or \code{mutate_row(.variable = ...)} can be used to create the missing names.
 }
 
 \examples{
-# Add a variable annotation to a bundled experiment
-exp <- real_experiment |>
-  mutate_row(type = "glycopeptide")
+# Select a small subset in reverse sample order
+exp <- real_experiment[1:4, c(5, 4, 3, 2)]
 
 # Arrange samples by group column
 arranged_exp <- arrange_col(exp, group)
 colData(arranged_exp)
 assay(arranged_exp)
 
-# Arrange variables by type column
-arranged_exp <- arrange_row(exp, type)
-rowData(arranged_exp)
+# Arrange variables by protein accession
+arranged_exp <- arrange_row(exp, protein)
+rowData(arranged_exp)$protein
 assay(arranged_exp)
 
 # Arrange by multiple columns
