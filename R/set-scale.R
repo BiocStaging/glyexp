@@ -13,9 +13,9 @@
 #' get_scale(exp)
 #' @export
 set_scale <- function(exp, value) {
-  checkmate::assert_multi_class(exp, c("GlycomicSE", "GlycoproteomicSE"))
-  checkmate::assert_choice(value, c("raw", "log", "log2", "log10", "logx"))
-  S4Vectors::metadata(exp)[["scale"]] <- value
-  methods::validObject(exp)
-  exp
+    checkmate::assert_multi_class(exp, c("GlycomicSE", "GlycoproteomicSE"))
+    checkmate::assert_choice(value, c("raw", "log", "log2", "log10", "logx"))
+    S4Vectors::metadata(exp)[["scale"]] <- value
+    methods::validObject(exp)
+    exp
 }

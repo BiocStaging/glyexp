@@ -57,365 +57,365 @@
 #'
 #' @export
 slice_col <- function(exp, ...) {
-  slice_info_data(
-    exp = exp,
-    id_column = ".sample",
-    slice_fun = dplyr::slice,
-    ...
-  )
+    slice_info_data(
+        exp = exp,
+        id_column = ".sample",
+        slice_fun = dplyr::slice,
+        ...
+    )
 }
 
 #' @rdname slice_col
 #' @export
 slice_row <- function(exp, ...) {
-  slice_info_data(
-    exp = exp,
-    id_column = ".variable",
-    slice_fun = dplyr::slice,
-    ...
-  )
+    slice_info_data(
+        exp = exp,
+        id_column = ".variable",
+        slice_fun = dplyr::slice,
+        ...
+    )
 }
 
 #' @rdname slice_col
 #' @export
 slice_head_col <- function(exp, n, prop) {
-  args <- list()
-  if (!missing(n)) {
-    args$n <- n
-  }
-  if (!missing(prop)) {
-    args$prop <- prop
-  }
+    args <- list()
+    if (!missing(n)) {
+        args$n <- n
+    }
+    if (!missing(prop)) {
+        args$prop <- prop
+    }
 
-  do.call(
-    slice_info_data,
-    c(
-      list(
-        exp = exp,
-        id_column = ".sample",
-        slice_fun = dplyr::slice_head
-      ),
-      args
+    do.call(
+        slice_info_data,
+        c(
+            list(
+                exp = exp,
+                id_column = ".sample",
+                slice_fun = dplyr::slice_head
+            ),
+            args
+        )
     )
-  )
 }
 
 #' @rdname slice_col
 #' @export
 slice_head_row <- function(exp, n, prop) {
-  args <- list()
-  if (!missing(n)) {
-    args$n <- n
-  }
-  if (!missing(prop)) {
-    args$prop <- prop
-  }
+    args <- list()
+    if (!missing(n)) {
+        args$n <- n
+    }
+    if (!missing(prop)) {
+        args$prop <- prop
+    }
 
-  do.call(
-    slice_info_data,
-    c(
-      list(
-        exp = exp,
-        id_column = ".variable",
-        slice_fun = dplyr::slice_head
-      ),
-      args
+    do.call(
+        slice_info_data,
+        c(
+            list(
+                exp = exp,
+                id_column = ".variable",
+                slice_fun = dplyr::slice_head
+            ),
+            args
+        )
     )
-  )
 }
 
 #' @rdname slice_col
 #' @export
 slice_tail_col <- function(exp, n, prop) {
-  args <- list()
-  if (!missing(n)) {
-    args$n <- n
-  }
-  if (!missing(prop)) {
-    args$prop <- prop
-  }
+    args <- list()
+    if (!missing(n)) {
+        args$n <- n
+    }
+    if (!missing(prop)) {
+        args$prop <- prop
+    }
 
-  do.call(
-    slice_info_data,
-    c(
-      list(
-        exp = exp,
-        id_column = ".sample",
-        slice_fun = dplyr::slice_tail
-      ),
-      args
+    do.call(
+        slice_info_data,
+        c(
+            list(
+                exp = exp,
+                id_column = ".sample",
+                slice_fun = dplyr::slice_tail
+            ),
+            args
+        )
     )
-  )
 }
 
 #' @rdname slice_col
 #' @export
 slice_tail_row <- function(exp, n, prop) {
-  args <- list()
-  if (!missing(n)) {
-    args$n <- n
-  }
-  if (!missing(prop)) {
-    args$prop <- prop
-  }
+    args <- list()
+    if (!missing(n)) {
+        args$n <- n
+    }
+    if (!missing(prop)) {
+        args$prop <- prop
+    }
 
-  do.call(
-    slice_info_data,
-    c(
-      list(
-        exp = exp,
-        id_column = ".variable",
-        slice_fun = dplyr::slice_tail
-      ),
-      args
+    do.call(
+        slice_info_data,
+        c(
+            list(
+                exp = exp,
+                id_column = ".variable",
+                slice_fun = dplyr::slice_tail
+            ),
+            args
+        )
     )
-  )
 }
 
 #' @rdname slice_col
 #' @export
 slice_sample_col <- function(exp, n, prop, weight_by = NULL, replace = FALSE) {
-  args <- list()
-  if (!missing(n)) {
-    args$n <- n
-  }
-  if (!missing(prop)) {
-    args$prop <- prop
-  }
+    args <- list()
+    if (!missing(n)) {
+        args$n <- n
+    }
+    if (!missing(prop)) {
+        args$prop <- prop
+    }
 
-  # Handle weight_by with rlang quasiquotation
-  if (!missing(weight_by)) {
-    args$weight_by <- rlang::enquo(weight_by)
-  }
+    # Handle weight_by with rlang quasiquotation
+    if (!missing(weight_by)) {
+        args$weight_by <- rlang::enquo(weight_by)
+    }
 
-  args$replace <- replace
+    args$replace <- replace
 
-  do.call(
-    slice_info_data,
-    c(
-      list(
-        exp = exp,
-        id_column = ".sample",
-        slice_fun = dplyr::slice_sample
-      ),
-      args
+    do.call(
+        slice_info_data,
+        c(
+            list(
+                exp = exp,
+                id_column = ".sample",
+                slice_fun = dplyr::slice_sample
+            ),
+            args
+        )
     )
-  )
 }
 
 #' @rdname slice_col
 #' @export
 slice_sample_row <- function(exp, n, prop, weight_by = NULL, replace = FALSE) {
-  args <- list()
-  if (!missing(n)) {
-    args$n <- n
-  }
-  if (!missing(prop)) {
-    args$prop <- prop
-  }
+    args <- list()
+    if (!missing(n)) {
+        args$n <- n
+    }
+    if (!missing(prop)) {
+        args$prop <- prop
+    }
 
-  # Handle weight_by with rlang quasiquotation
-  if (!missing(weight_by)) {
-    args$weight_by <- rlang::enquo(weight_by)
-  }
+    # Handle weight_by with rlang quasiquotation
+    if (!missing(weight_by)) {
+        args$weight_by <- rlang::enquo(weight_by)
+    }
 
-  args$replace <- replace
+    args$replace <- replace
 
-  do.call(
-    slice_info_data,
-    c(
-      list(
-        exp = exp,
-        id_column = ".variable",
-        slice_fun = dplyr::slice_sample
-      ),
-      args
+    do.call(
+        slice_info_data,
+        c(
+            list(
+                exp = exp,
+                id_column = ".variable",
+                slice_fun = dplyr::slice_sample
+            ),
+            args
+        )
     )
-  )
 }
 
 #' @rdname slice_col
 #' @export
 slice_max_col <- function(
-  exp,
-  order_by,
-  ...,
-  n,
-  prop,
-  with_ties = TRUE,
-  na_rm = FALSE
+    exp,
+    order_by,
+    ...,
+    n,
+    prop,
+    with_ties = TRUE,
+    na_rm = FALSE
 ) {
-  args <- list(order_by = rlang::enquo(order_by))
-  if (!missing(n)) {
-    args$n <- n
-  }
-  if (!missing(prop)) {
-    args$prop <- prop
-  }
-  args$with_ties <- with_ties
-  args$na_rm <- na_rm
-  dots <- list(...)
-  args <- c(args, dots)
+    args <- list(order_by = rlang::enquo(order_by))
+    if (!missing(n)) {
+        args$n <- n
+    }
+    if (!missing(prop)) {
+        args$prop <- prop
+    }
+    args$with_ties <- with_ties
+    args$na_rm <- na_rm
+    dots <- list(...)
+    args <- c(args, dots)
 
-  do.call(
-    slice_info_data,
-    c(
-      list(
-        exp = exp,
-        id_column = ".sample",
-        slice_fun = dplyr::slice_max
-      ),
-      args
+    do.call(
+        slice_info_data,
+        c(
+            list(
+                exp = exp,
+                id_column = ".sample",
+                slice_fun = dplyr::slice_max
+            ),
+            args
+        )
     )
-  )
 }
 
 #' @rdname slice_col
 #' @export
 slice_max_row <- function(
-  exp,
-  order_by,
-  ...,
-  n,
-  prop,
-  with_ties = TRUE,
-  na_rm = FALSE
+    exp,
+    order_by,
+    ...,
+    n,
+    prop,
+    with_ties = TRUE,
+    na_rm = FALSE
 ) {
-  args <- list(order_by = rlang::enquo(order_by))
-  if (!missing(n)) {
-    args$n <- n
-  }
-  if (!missing(prop)) {
-    args$prop <- prop
-  }
-  args$with_ties <- with_ties
-  args$na_rm <- na_rm
-  dots <- list(...)
-  args <- c(args, dots)
+    args <- list(order_by = rlang::enquo(order_by))
+    if (!missing(n)) {
+        args$n <- n
+    }
+    if (!missing(prop)) {
+        args$prop <- prop
+    }
+    args$with_ties <- with_ties
+    args$na_rm <- na_rm
+    dots <- list(...)
+    args <- c(args, dots)
 
-  do.call(
-    slice_info_data,
-    c(
-      list(
-        exp = exp,
-        id_column = ".variable",
-        slice_fun = dplyr::slice_max
-      ),
-      args
+    do.call(
+        slice_info_data,
+        c(
+            list(
+                exp = exp,
+                id_column = ".variable",
+                slice_fun = dplyr::slice_max
+            ),
+            args
+        )
     )
-  )
 }
 
 #' @rdname slice_col
 #' @export
 slice_min_col <- function(
-  exp,
-  order_by,
-  ...,
-  n,
-  prop,
-  with_ties = TRUE,
-  na_rm = FALSE
+    exp,
+    order_by,
+    ...,
+    n,
+    prop,
+    with_ties = TRUE,
+    na_rm = FALSE
 ) {
-  args <- list(order_by = rlang::enquo(order_by))
-  if (!missing(n)) {
-    args$n <- n
-  }
-  if (!missing(prop)) {
-    args$prop <- prop
-  }
-  args$with_ties <- with_ties
-  args$na_rm <- na_rm
-  dots <- list(...)
-  args <- c(args, dots)
+    args <- list(order_by = rlang::enquo(order_by))
+    if (!missing(n)) {
+        args$n <- n
+    }
+    if (!missing(prop)) {
+        args$prop <- prop
+    }
+    args$with_ties <- with_ties
+    args$na_rm <- na_rm
+    dots <- list(...)
+    args <- c(args, dots)
 
-  do.call(
-    slice_info_data,
-    c(
-      list(
-        exp = exp,
-        id_column = ".sample",
-        slice_fun = dplyr::slice_min
-      ),
-      args
+    do.call(
+        slice_info_data,
+        c(
+            list(
+                exp = exp,
+                id_column = ".sample",
+                slice_fun = dplyr::slice_min
+            ),
+            args
+        )
     )
-  )
 }
 
 #' @rdname slice_col
 #' @export
 slice_min_row <- function(
-  exp,
-  order_by,
-  ...,
-  n,
-  prop,
-  with_ties = TRUE,
-  na_rm = FALSE
+    exp,
+    order_by,
+    ...,
+    n,
+    prop,
+    with_ties = TRUE,
+    na_rm = FALSE
 ) {
-  args <- list(order_by = rlang::enquo(order_by))
-  if (!missing(n)) {
-    args$n <- n
-  }
-  if (!missing(prop)) {
-    args$prop <- prop
-  }
-  args$with_ties <- with_ties
-  args$na_rm <- na_rm
-  dots <- list(...)
-  args <- c(args, dots)
+    args <- list(order_by = rlang::enquo(order_by))
+    if (!missing(n)) {
+        args$n <- n
+    }
+    if (!missing(prop)) {
+        args$prop <- prop
+    }
+    args$with_ties <- with_ties
+    args$na_rm <- na_rm
+    dots <- list(...)
+    args <- c(args, dots)
 
-  do.call(
-    slice_info_data,
-    c(
-      list(
-        exp = exp,
-        id_column = ".variable",
-        slice_fun = dplyr::slice_min
-      ),
-      args
+    do.call(
+        slice_info_data,
+        c(
+            list(
+                exp = exp,
+                id_column = ".variable",
+                slice_fun = dplyr::slice_min
+            ),
+            args
+        )
     )
-  )
 }
 
 # Internal function that handles the common logic for slice operations
 slice_info_data <- function(
-  exp,
-  id_column,
-  slice_fun,
-  ...
+    exp,
+    id_column,
+    slice_fun,
+    ...
 ) {
-  info_field <- tidy_data_name(id_column)
+    info_field <- tidy_data_name(id_column)
 
-  # Get original data and slice it
-  original_data <- tidy_info_data(exp, id_column)
-  new_data <- try_slice(
-    original_data,
-    ...,
-    data_type = info_field,
-    id_column = id_column,
-    slice_fun = slice_fun
-  )
+    # Get original data and slice it
+    original_data <- tidy_info_data(exp, id_column)
+    new_data <- try_slice(
+        original_data,
+        ...,
+        data_type = info_field,
+        id_column = id_column,
+        slice_fun = slice_fun
+    )
 
-  update_se_info(exp, new_data, id_column, subset = TRUE)
+    update_se_info(exp, new_data, id_column, subset = TRUE)
 }
 
 # Wrapper for dplyr slice functions that provides better error messages
 try_slice <- function(data, ..., data_type, id_column, slice_fun) {
-  tryCatch(
-    slice_fun(data, ...),
-    error = function(e) {
-      error_msg <- conditionMessage(e)
-      missing_col <- extract_missing_column(error_msg)
-      if (!is.na(missing_col)) {
-        abort_missing_tidy_column(
-          missing_col,
-          data_type,
-          colnames(data),
-          id_column
-        )
-      }
-      cli::cli_abort(error_msg, call = NULL)
-    }
-  )
+    tryCatch(
+        slice_fun(data, ...),
+        error = function(e) {
+            error_msg <- conditionMessage(e)
+            missing_col <- extract_missing_column(error_msg)
+            if (!is.na(missing_col)) {
+                abort_missing_tidy_column(
+                    missing_col,
+                    data_type,
+                    colnames(data),
+                    id_column
+                )
+            }
+            cli::cli_abort(error_msg, call = NULL)
+        }
+    )
 }

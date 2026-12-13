@@ -14,6 +14,6 @@
 #' get_scale(real_experiment2)
 #' @export
 get_scale <- function(exp) {
-  checkmate::assert_multi_class(exp, c("GlycomicSE", "GlycoproteomicSE"))
-  S4Vectors::metadata(exp)[["scale"]]
+    checkmate::assert_multi_class(exp, c("GlycomicSE", "GlycoproteomicSE"))
+    S4Vectors::metadata(exp)[["scale"]]
 }

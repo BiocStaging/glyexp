@@ -15,9 +15,9 @@
 #' get_glycan_type(exp)
 #' @export
 set_glycan_type <- function(exp, value) {
-  checkmate::assert_multi_class(exp, c("GlycomicSE", "GlycoproteomicSE"))
-  checkmate::assert_choice(value, .valid_glycan_types())
-  S4Vectors::metadata(exp)[["glycan_type"]] <- value
-  methods::validObject(exp)
-  exp
+    checkmate::assert_multi_class(exp, c("GlycomicSE", "GlycoproteomicSE"))
+    checkmate::assert_choice(value, .valid_glycan_types())
+    S4Vectors::metadata(exp)[["glycan_type"]] <- value
+    methods::validObject(exp)
+    exp
 }

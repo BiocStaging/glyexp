@@ -56,5 +56,5 @@ S4Vectors::metadata
 S4Vectors::`metadata<-`
 
 ignore_unused_imports <- function() {
-  glyrepr::glycan_composition
+    glyrepr::glycan_composition
 }

@@ -67,71 +67,71 @@
 #'
 #' @export
 mutate_col <- function(exp, ...) {
-  quos <- rlang::enquos(...)
-  mutate_info_data(
-    exp = exp,
-    quos = quos,
-    id_column = ".sample"
-  )
+    quos <- rlang::enquos(...)
+    mutate_info_data(
+        exp = exp,
+        quos = quos,
+        id_column = ".sample"
+    )
 }
 
 
 #' @rdname mutate_col
 #' @export
 mutate_row <- function(exp, ...) {
-  quos <- rlang::enquos(...)
-  mutate_info_data(
-    exp = exp,
-    quos = quos,
-    id_column = ".variable"
-  )
+    quos <- rlang::enquos(...)
+    mutate_info_data(
+        exp = exp,
+        quos = quos,
+        id_column = ".variable"
+    )
 }
 
 
 # Internal function that handles the common logic for both mutate_col and mutate_row
 mutate_info_data <- function(
-  exp,
-  quos,
-  id_column
+    exp,
+    quos,
+    id_column
 ) {
-  info_field <- tidy_data_name(id_column)
+    info_field <- tidy_data_name(id_column)
 
-  # Get original data and mutate it
-  original_data <- tidy_info_data(exp, id_column)
-  new_data <- try_mutate(original_data, info_field, id_column, quos)
+    # Get original data and mutate it
+    original_data <- tidy_info_data(exp, id_column)
+    new_data <- try_mutate(original_data, info_field, id_column, quos)
 
-  # Check if the ID column was modified
-  original_ids <- original_data[[id_column]]
-  new_ids <- new_data[[id_column]]
+    # Check if the ID column was modified
+    original_ids <- original_data[[id_column]]
+    new_ids <- new_data[[id_column]]
 
-  if (!identical(new_ids, original_ids)) {
-    # Validate uniqueness of new IDs
-    if (dplyr::n_distinct(new_ids) != nrow(original_data)) {
-      cli::cli_abort(
-        "Column {id_column} in `{info_field}` must be unique.",
-        call = NULL
-      )
+    if (!identical(new_ids, original_ids)) {
+        # Validate uniqueness of new IDs
+        if (dplyr::n_distinct(new_ids) != nrow(original_data)) {
+            cli::cli_abort(
+                "Column {id_column} in `{info_field}` must be unique.",
+                call = NULL
+            )
+        }
     }
-  }
 
-  update_se_info(exp, new_data, id_column)
+    update_se_info(exp, new_data, id_column)
 }
 
 # Wrapper for dplyr::mutate() that provides better error messages
 try_mutate <- function(data, data_type, id_column, quos) {
-  tryCatch(
-    dplyr::mutate(data, !!!quos),
-    error = function(e) {
-      missing_col <- extract_missing_column(conditionMessage(e))
-      if (!is.na(missing_col)) {
-        abort_missing_tidy_column(
-          missing_col,
-          data_type,
-          colnames(data),
-          id_column
-        )
-      }
-      stop(e)
-    }
-  )
+    tryCatch(
+        dplyr::mutate(data, !!!quos),
+        error = function(e) {
+            missing_col <- extract_missing_column(conditionMessage(e))
+            if (!is.na(missing_col)) {
+                abort_missing_tidy_column(
+                    missing_col,
+                    data_type,
+                    colnames(data),
+                    id_column
+                )
+            }
+            stop(e)
+        }
+    )
 }

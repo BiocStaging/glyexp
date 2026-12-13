@@ -5,11 +5,11 @@
 #' @returns `NULL`, invisibly.
 #' @noRd
 .deprecate_dplyr_alias <- function(old, new) {
-  lifecycle::deprecate_soft(
-    when = "0.16.0",
-    what = paste0(old, "()"),
-    with = paste0(new, "()"),
-    env = rlang::caller_env(),
-    user_env = rlang::caller_env(2)
-  )
+    lifecycle::deprecate_soft(
+        when = "0.16.0",
+        what = paste0(old, "()"),
+        with = paste0(new, "()"),
+        env = rlang::caller_env(),
+        user_env = rlang::caller_env(2)
+    )
 }

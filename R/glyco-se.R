@@ -3,8 +3,8 @@
 
 #' @export
 .GlycoproteomicSE <- setClass(
-  "GlycoproteomicSE",
-  contains = "SummarizedExperiment"
+    "GlycoproteomicSE",
+    contains = "SummarizedExperiment"
 )
 
 #' Create a GlycomicSE object
@@ -98,8 +98,8 @@
 #' assay(x)
 #' @export
 GlycomicSE <- function(abundance, ...) {
-  se <- .construct_named_se(abundance, ...)
-  .GlycomicSE(.default_scale(se))
+    se <- .construct_named_se(abundance, ...)
+    .GlycomicSE(.default_scale(se))
 }
 
 #' Coerce to GlycomicSE
@@ -125,18 +125,18 @@ GlycomicSE <- function(abundance, ...) {
 #' identical(assay(x), assay(se))
 #' @export
 as_glycomic_se <- function(x) {
-  if (is_glycomic_se(x)) {
-    return(.prepare_named_se(.default_scale(x)))
-  }
+    if (is_glycomic_se(x)) {
+        return(.prepare_named_se(.default_scale(x)))
+    }
 
-  checkmate::assert_class(x, "SummarizedExperiment")
-  .GlycomicSE(.prepare_named_se(.default_scale(x)))
+    checkmate::assert_class(x, "SummarizedExperiment")
+    .GlycomicSE(.prepare_named_se(.default_scale(x)))
 }
 
 #' @rdname as_glycomic_se
 #' @export
 is_glycomic_se <- function(x) {
-  methods::is(x, "GlycomicSE")
+    methods::is(x, "GlycomicSE")
 }
 
 #' Show a GlycomicSE object
@@ -148,7 +148,7 @@ is_glycomic_se <- function(x) {
 #' show(real_experiment2)
 #' @export
 methods::setMethod("show", "GlycomicSE", function(object) {
-  .show_glyco_se(object, "GlycomicSE")
+    .show_glyco_se(object, "GlycomicSE")
 })
 
 #' Create a GlycoproteomicSE object
@@ -222,8 +222,8 @@ methods::setMethod("show", "GlycomicSE", function(object) {
 #' assay(x)
 #' @export
 GlycoproteomicSE <- function(abundance, ...) {
-  se <- .construct_named_se(abundance, ...)
-  .GlycoproteomicSE(.default_scale(se))
+    se <- .construct_named_se(abundance, ...)
+    .GlycoproteomicSE(.default_scale(se))
 }
 
 #' Coerce to GlycoproteomicSE
@@ -251,18 +251,18 @@ GlycoproteomicSE <- function(abundance, ...) {
 #' identical(assay(x), assay(se))
 #' @export
 as_glycoproteomic_se <- function(x) {
-  if (is_glycoproteomic_se(x)) {
-    return(.prepare_named_se(.default_scale(x)))
-  }
+    if (is_glycoproteomic_se(x)) {
+        return(.prepare_named_se(.default_scale(x)))
+    }
 
-  checkmate::assert_class(x, "SummarizedExperiment")
-  .GlycoproteomicSE(.prepare_named_se(.default_scale(x)))
+    checkmate::assert_class(x, "SummarizedExperiment")
+    .GlycoproteomicSE(.prepare_named_se(.default_scale(x)))
 }
 
 #' @rdname as_glycoproteomic_se
 #' @export
 is_glycoproteomic_se <- function(x) {
-  methods::is(x, "GlycoproteomicSE")
+    methods::is(x, "GlycoproteomicSE")
 }
 
 #' Show a GlycoproteomicSE object
@@ -274,7 +274,7 @@ is_glycoproteomic_se <- function(x) {
 #' show(real_experiment)
 #' @export
 methods::setMethod("show", "GlycoproteomicSE", function(object) {
-  .show_glyco_se(object, "GlycoproteomicSE")
+    .show_glyco_se(object, "GlycoproteomicSE")
 })
 
 #' Show a glyco SummarizedExperiment subclass
@@ -284,50 +284,50 @@ methods::setMethod("show", "GlycoproteomicSE", function(object) {
 #' @returns Invisibly returns `object`.
 #' @noRd
 .show_glyco_se <- function(object, class_name) {
-  meta <- S4Vectors::metadata(object)
-  row_data_msg <- paste0(
-    "Row data fields: ",
-    format_fields_with_types(SummarizedExperiment::rowData(object))
-  )
-  col_data_msg <- paste0(
-    "Column data fields: ",
-    format_fields_with_types(SummarizedExperiment::colData(object))
-  )
-  metadata_msg <- paste0(
-    "Metadata fields: ",
-    .format_metadata_fields_with_types(meta)
-  )
+    meta <- S4Vectors::metadata(object)
+    row_data_msg <- paste0(
+        "Row data fields: ",
+        format_fields_with_types(SummarizedExperiment::rowData(object))
+    )
+    col_data_msg <- paste0(
+        "Column data fields: ",
+        format_fields_with_types(SummarizedExperiment::colData(object))
+    )
+    metadata_msg <- paste0(
+        "Metadata fields: ",
+        .format_metadata_fields_with_types(meta)
+    )
 
-  cli::cli_h1(class_name)
-  cli::cli_alert_info(
-    "Abundance assay: {.val {ncol(object)}} samples, {.val {nrow(object)}} variables"
-  )
-  cli::cli_alert_info("Glycan type: {meta$glycan_type}")
-  cli::cli_alert_info(row_data_msg)
-  cli::cli_alert_info(col_data_msg)
-  cli::cli_alert_info(metadata_msg)
+    cli::cli_h1(class_name)
+    cli::cli_alert_info(
+        "Abundance assay: {.val {ncol(object)}} samples, {.val {nrow(object)}} variables"
+    )
+    cli::cli_alert_info("Glycan type: {meta$glycan_type}")
+    cli::cli_alert_info(row_data_msg)
+    cli::cli_alert_info(col_data_msg)
+    cli::cli_alert_info(metadata_msg)
 
-  invisible(object)
+    invisible(object)
 }
 
 # Helper function to get short type abbreviations like tibble
 get_col_type <- function(col) {
-  vctrs::vec_ptype_abbr(col)
+    vctrs::vec_ptype_abbr(col)
 }
 
 # Helper function to format field names with types
 format_fields_with_types <- function(df) {
-  field_cols <- colnames(df)
-  if (length(field_cols) == 0) {
-    return("none")
-  }
+    field_cols <- colnames(df)
+    if (length(field_cols) == 0) {
+        return("none")
+    }
 
-  formatted_fields <- purrr::map_chr(field_cols, function(col_name) {
-    col_type <- get_col_type(df[[col_name]])
-    paste0("{.field ", col_name, "} {.cls ", col_type, "}")
-  })
+    formatted_fields <- purrr::map_chr(field_cols, function(col_name) {
+        col_type <- get_col_type(df[[col_name]])
+        paste0("{.field ", col_name, "} {.cls ", col_type, "}")
+    })
 
-  paste(formatted_fields, collapse = ", ")
+    paste(formatted_fields, collapse = ", ")
 }
 
 #' Format metadata field names with type abbreviations
@@ -336,48 +336,48 @@ format_fields_with_types <- function(df) {
 #' @returns A string containing formatted metadata field names and types.
 #' @noRd
 .format_metadata_fields_with_types <- function(meta) {
-  field_cols <- names(meta)
-  if (is.null(field_cols)) {
-    return("none")
-  }
+    field_cols <- names(meta)
+    if (is.null(field_cols)) {
+        return("none")
+    }
 
-  field_cols <- field_cols[field_cols != ""]
-  if (length(field_cols) == 0) {
-    return("none")
-  }
+    field_cols <- field_cols[field_cols != ""]
+    if (length(field_cols) == 0) {
+        return("none")
+    }
 
-  formatted_fields <- purrr::map_chr(field_cols, function(col_name) {
-    col_type <- get_col_type(meta[[col_name]])
-    paste0("{.field ", col_name, "} {.cls ", col_type, "}")
-  })
+    formatted_fields <- purrr::map_chr(field_cols, function(col_name) {
+        col_type <- get_col_type(meta[[col_name]])
+        paste0("{.field ", col_name, "} {.cls ", col_type, "}")
+    })
 
-  paste(formatted_fields, collapse = ", ")
+    paste(formatted_fields, collapse = ", ")
 }
 
 S4Vectors::setValidity2("GlycomicSE", function(object) {
-  msg <- c(
-    .validate_se_names(object),
-    .validate_assays(
-      SummarizedExperiment::assays(object),
-      S4Vectors::metadata(object)$scale
-    ),
-    .validate_metadata(S4Vectors::metadata(object)),
-    .validate_glycomic_row_data(SummarizedExperiment::rowData(object))
-  )
-  if (is.null(msg)) TRUE else msg
+    msg <- c(
+        .validate_se_names(object),
+        .validate_assays(
+            SummarizedExperiment::assays(object),
+            S4Vectors::metadata(object)$scale
+        ),
+        .validate_metadata(S4Vectors::metadata(object)),
+        .validate_glycomic_row_data(SummarizedExperiment::rowData(object))
+    )
+    if (is.null(msg)) TRUE else msg
 })
 
 S4Vectors::setValidity2("GlycoproteomicSE", function(object) {
-  msg <- c(
-    .validate_se_names(object),
-    .validate_assays(
-      SummarizedExperiment::assays(object),
-      S4Vectors::metadata(object)$scale
-    ),
-    .validate_metadata(S4Vectors::metadata(object)),
-    .validate_glycoproteomic_row_data(SummarizedExperiment::rowData(object))
-  )
-  if (is.null(msg)) TRUE else msg
+    msg <- c(
+        .validate_se_names(object),
+        .validate_assays(
+            SummarizedExperiment::assays(object),
+            S4Vectors::metadata(object)$scale
+        ),
+        .validate_metadata(S4Vectors::metadata(object)),
+        .validate_glycoproteomic_row_data(SummarizedExperiment::rowData(object))
+    )
+    if (is.null(msg)) TRUE else msg
 })
 
 #' Validate assays
@@ -387,14 +387,14 @@ S4Vectors::setValidity2("GlycoproteomicSE", function(object) {
 #' @returns `NULL` if no problems, otherwise a string for the reason.
 #' @noRd
 .validate_assays <- function(assays, scale = "raw") {
-  msg <- NULL
-  if (length(assays) != 1) {
-    msg <- c(msg, "only one assay is allowed")
-  }
-  if (identical(scale, "raw") && any(assays[[1]] < 0, na.rm = TRUE)) {
-    msg <- c(msg, "`abundance` must be non-negative")
-  }
-  msg
+    msg <- NULL
+    if (length(assays) != 1) {
+        msg <- c(msg, "only one assay is allowed")
+    }
+    if (identical(scale, "raw") && any(assays[[1]] < 0, na.rm = TRUE)) {
+        msg <- c(msg, "`abundance` must be non-negative")
+    }
+    msg
 }
 
 #' Validate metadata
@@ -403,27 +403,27 @@ S4Vectors::setValidity2("GlycoproteomicSE", function(object) {
 #' @returns `NULL` if no problems, otherwise a string for the reason.
 #' @noRd
 .validate_metadata <- function(meta) {
-  c(
-    .validate_glycan_type(meta$glycan_type),
-    if (
-      !checkmate::test_choice(
-        meta$scale,
-        c("raw", "log", "log2", "log10", "logx")
-      )
-    ) {
-      'metadata `scale` must be "raw", "log", "log2", "log10", or "logx"'
-    }
-  )
+    c(
+        .validate_glycan_type(meta$glycan_type),
+        if (
+            !checkmate::test_choice(
+                meta$scale,
+                c("raw", "log", "log2", "log10", "logx")
+            )
+        ) {
+            'metadata `scale` must be "raw", "log", "log2", "log10", or "logx"'
+        }
+    )
 }
 
 # Add the default only when the field was omitted.
 .default_scale <- function(se) {
-  meta <- S4Vectors::metadata(se)
-  if (!"scale" %in% names(meta)) {
-    meta$scale <- "raw"
-    S4Vectors::metadata(se) <- meta
-  }
-  se
+    meta <- S4Vectors::metadata(se)
+    if (!"scale" %in% names(meta)) {
+        meta$scale <- "raw"
+        S4Vectors::metadata(se) <- meta
+    }
+    se
 }
 
 #' Valid glycan type values
@@ -431,20 +431,20 @@ S4Vectors::setValidity2("GlycoproteomicSE", function(object) {
 #' @returns A character vector of valid `glycan_type` values.
 #' @noRd
 .valid_glycan_types <- function() {
-  c(
-    "N",
-    "O",
-    "O-GalNAc",
-    "O-Man",
-    "O-Fuc",
-    "O-GlcNAc",
-    "O-Glc",
-    "HMO",
-    "GSL",
-    "GAG",
-    "GPI",
-    "others"
-  )
+    c(
+        "N",
+        "O",
+        "O-GalNAc",
+        "O-Man",
+        "O-Fuc",
+        "O-GlcNAc",
+        "O-Glc",
+        "HMO",
+        "GSL",
+        "GAG",
+        "GPI",
+        "others"
+    )
 }
 
 #' Validate `glycan_type` metadata
@@ -453,15 +453,15 @@ S4Vectors::setValidity2("GlycoproteomicSE", function(object) {
 #' @returns `NULL` if no problems, otherwise a string for the reason.
 #' @noRd
 .validate_glycan_type <- function(glycan_type) {
-  if (is.null(glycan_type)) {
-    return("metadata `glycan_type` must be provided")
-  }
-  choices <- .valid_glycan_types()
-  if (glycan_type %in% choices) {
-    NULL
-  } else {
-    "unknown glycan type"
-  }
+    if (is.null(glycan_type)) {
+        return("metadata `glycan_type` must be provided")
+    }
+    choices <- .valid_glycan_types()
+    if (glycan_type %in% choices) {
+        NULL
+    } else {
+        "unknown glycan type"
+    }
 }
 
 #' Validate rowData of GlycomicSE
@@ -469,13 +469,13 @@ S4Vectors::setValidity2("GlycoproteomicSE", function(object) {
 #' @returns `NULL` if no problems, otherwise a string for the reason.
 #' @noRd
 .validate_glycomic_row_data <- function(row_data) {
-  c(
-    .validate_row_data_required_columns(
-      row_data,
-      required = "glycan_composition"
-    ),
-    .validate_glycan_columns(row_data)
-  )
+    c(
+        .validate_row_data_required_columns(
+            row_data,
+            required = "glycan_composition"
+        ),
+        .validate_glycan_columns(row_data)
+    )
 }
 
 #' Validate rowData of GlycoproteomicSE
@@ -483,14 +483,14 @@ S4Vectors::setValidity2("GlycoproteomicSE", function(object) {
 #' @returns `NULL` if no problems, otherwise a string for the reason.
 #' @noRd
 .validate_glycoproteomic_row_data <- function(row_data) {
-  c(
-    .validate_row_data_required_columns(
-      row_data,
-      required = c("protein", "protein_site", "glycan_composition")
-    ),
-    .validate_glycan_columns(row_data),
-    .validate_glycosite_columns(row_data)
-  )
+    c(
+        .validate_row_data_required_columns(
+            row_data,
+            required = c("protein", "protein_site", "glycan_composition")
+        ),
+        .validate_glycan_columns(row_data),
+        .validate_glycosite_columns(row_data)
+    )
 }
 
 #' Validate if all required columns exist in rowData
@@ -499,17 +499,17 @@ S4Vectors::setValidity2("GlycoproteomicSE", function(object) {
 #' @returns `NULL` if no problems, otherwise a string for the reason.
 #' @noRd
 .validate_row_data_required_columns <- function(row_data, required) {
-  if (!all(required %in% colnames(row_data))) {
-    missing <- required[!required %in% colnames(row_data)]
-    col_str <- glue::glue_collapse(
-      paste0("'", required, "'"),
-      sep = "' ",
-      last = ", and "
-    )
-    glue::glue("`@rowData` must contain these columns: {col_str}")
-  } else {
-    NULL
-  }
+    if (!all(required %in% colnames(row_data))) {
+        missing <- required[!required %in% colnames(row_data)]
+        col_str <- glue::glue_collapse(
+            paste0("'", required, "'"),
+            sep = "' ",
+            last = ", and "
+        )
+        glue::glue("`@rowData` must contain these columns: {col_str}")
+    } else {
+        NULL
+    }
 }
 
 #' Validate glycosite rowData columns
@@ -518,14 +518,14 @@ S4Vectors::setValidity2("GlycoproteomicSE", function(object) {
 #' @returns `NULL` if no problems, otherwise a string for the reason.
 #' @noRd
 .validate_glycosite_columns <- function(row_data) {
-  msg <- NULL
-  if (!is.character(row_data$protein)) {
-    msg <- c(msg, "`@rowData$protein` must be character")
-  }
-  if (!rlang::is_integerish(row_data$protein_site)) {
-    msg <- c(msg, "`@rowData$protein_site` must be integer")
-  }
-  msg
+    msg <- NULL
+    if (!is.character(row_data$protein)) {
+        msg <- c(msg, "`@rowData$protein` must be character")
+    }
+    if (!rlang::is_integerish(row_data$protein_site)) {
+        msg <- c(msg, "`@rowData$protein_site` must be integer")
+    }
+    msg
 }
 
 #' Validate glycan rowData columns
@@ -534,24 +534,24 @@ S4Vectors::setValidity2("GlycoproteomicSE", function(object) {
 #' @returns `NULL` if no problems, otherwise a string for the reason.
 #' @noRd
 .validate_glycan_columns <- function(row_data) {
-  msg <- NULL
-  if (
-    "glycan_composition" %in%
-      colnames(row_data) &&
-      !glyrepr::is_glycan_composition(row_data$glycan_composition)
-  ) {
-    msg <- c(
-      msg,
-      "`@rowData$glycan_composition` must be `glyrepr::glycan_composition()`"
-    )
-  }
-  if ("glycan_structure" %in% colnames(row_data)) {
-    if (!glyrepr::is_glycan_structure(row_data$glycan_structure)) {
-      msg <- c(
-        msg,
-        "`@rowData$glycan_structure` must be `glyrepr::glycan_structure()`"
-      )
+    msg <- NULL
+    if (
+        "glycan_composition" %in%
+            colnames(row_data) &&
+            !glyrepr::is_glycan_composition(row_data$glycan_composition)
+    ) {
+        msg <- c(
+            msg,
+            "`@rowData$glycan_composition` must be `glyrepr::glycan_composition()`"
+        )
     }
-  }
-  msg
+    if ("glycan_structure" %in% colnames(row_data)) {
+        if (!glyrepr::is_glycan_structure(row_data$glycan_structure)) {
+            msg <- c(
+                msg,
+                "`@rowData$glycan_structure` must be `glyrepr::glycan_structure()`"
+            )
+        }
+    }
+    msg
 }
