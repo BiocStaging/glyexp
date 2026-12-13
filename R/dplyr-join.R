@@ -12,9 +12,9 @@
 #' changes in the number of samples or variables.
 #'
 #' **Important Notes:**
-#' - The `relationship` parameter is locked to "many-to-one" to ensure that
-#'   the number of observations never increases, which would violate the
-#'   experiment object assumptions.
+#' - Left and inner joins require a many-to-one relationship. Each existing
+#'   sample or variable can match at most one row in the additional data.
+#' - Semi and anti joins filter by the presence or absence of a match.
 #' - `right_join()` and `full_join()` are not supported as they could add
 #'   new observations to the experiment.
 #'
@@ -29,6 +29,15 @@
 #'   information.
 #' @inheritSection mutate_col Identifier columns
 #' @seealso [dplyr::left_join()]
+#' @examples
+#' x <- real_experiment[1:4, 1:3]
+#' batches <- data.frame(.sample = colnames(x)[1:2], batch = c(1, 2))
+#' annotated <- left_join_col(x, batches, by = ".sample")
+#' colData(annotated)
+#' identical(assay(x), assay(annotated))
+#' proteins <- data.frame(protein = rowData(x)$protein[1])
+#' selected <- semi_join_row(x, proteins, by = "protein")
+#' rowData(selected)
 #' @export
 left_join_col <- function(exp, y, by = NULL, ...) {
   join_info_data(

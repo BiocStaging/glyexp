@@ -71,9 +71,8 @@ optional, but if present it must be a \code{glyrepr::glycan_structure()} vector.
 \item \code{metadata} must contain a \code{glycan_type} field.
 }
 
-This container is experimental and is not recognized by all Glycoverse
-packages yet. It is intended to become a recommended entry point as package
-contracts migrate toward \code{SummarizedExperiment}-based containers.
+Each row represents a glycopeptide or glycoform. Use \code{\link[=rowData]{rowData()}} to
+inspect the protein, glycosylation site and glycan for each measurement.
 }
 \details{
 Older development objects used \code{"log"} without specifying a base. Update
@@ -114,6 +113,20 @@ normalize names on an older object; duplicates or incomplete supplied names
 must be corrected explicitly before conversion.
 }
 
+\examples{
+sites <- S4Vectors::DataFrame(
+    protein = c("P04196", "P04196"),
+    protein_site = c(344L, 344L),
+    glycan_composition = glyrepr::as_glycan_composition(c("H5N4", "H6N4"))
+)
+x <- GlycoproteomicSE(
+    matrix(c(25, 15, 30, 20), nrow = 2),
+    rowData = sites,
+    metadata = list(glycan_type = "N")
+)
+rowData(x)
+assay(x)
+}
 \seealso{
 \code{\link[=GlycomicSE]{GlycomicSE()}}
 }

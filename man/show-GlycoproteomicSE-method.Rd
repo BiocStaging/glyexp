@@ -15,4 +15,7 @@ Invisibly returns \code{object}.
 \description{
 Show a GlycoproteomicSE object
 }
+\examples{
+show(real_experiment)
+}
 \keyword{internal}

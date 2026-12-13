@@ -69,7 +69,8 @@ so the aggregation operation is not technically rigorous regardless of the
 method used. Use results with caution.
 }
 \examples{
-library(glyrepr)
-as_pseudo_glycome(real_experiment)
+x <- as_pseudo_glycome(real_experiment[1:20, ])
+dim(x)
+head(rowData(x))
 
 }

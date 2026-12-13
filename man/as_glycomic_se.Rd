@@ -25,3 +25,9 @@ metadata defaults to \code{"raw"}.
 
 \code{is_glycomic_se()} checks whether an object inherits from \code{GlycomicSE}.
 }
+\examples{
+se <- methods::as(real_experiment2[1:3, 1:2], "SummarizedExperiment")
+x <- as_glycomic_se(se)
+is_glycomic_se(x)
+identical(assay(x), assay(se))
+}

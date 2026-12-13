@@ -104,3 +104,9 @@ unnamed or have names identical to the object in the same order, even when
 return an ordinary \code{SummarizedExperiment}, outside this subclass contract.
 Convert the result explicitly to restore glyco-omics validation.
 }
+\examples{
+x <- real_experiment2[1:3, 1:2]
+colnames(x) <- c("sampleA", "sampleB")
+identical(colnames(assay(x)), rownames(colData(x)))
+identical(rownames(assay(x)), rownames(rowData(x)))
+}

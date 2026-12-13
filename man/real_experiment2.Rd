@@ -5,28 +5,41 @@
 \alias{real_experiment2}
 \title{Real glycomics experiment}
 \format{
-An \code{\link[=GlycomicSE]{GlycomicSE()}} object with 67 variables and 144 samples.
+A \code{\link[=GlycomicSE]{GlycomicSE()}} object with 66 variables and 144 samples.
 \subsection{Variable information:}{
 \itemize{
 \item \code{glycan_composition}: glycan composition (glyrepr::glycan_composition())
-\item \code{glycan_structure}: glycan structure (glyrepr::glycan_structure())
+\item \code{glycan_structure}: candidate topology (\code{glyrepr::glycan_structure()})
 }
 }
 
 \subsection{Sample information:}{
 \itemize{
-\item \code{group}: disease group, one of "H" (healthy), "M" (hepatitis), "Y" (cirrhosis), and "C" (hepatocellular carcinoma)
+\item \code{group}: healthy (H), hepatitis (M), cirrhosis (Y) or hepatocellular
+carcinoma (C).
 }
 }
+}
+\source{
+GlycoPOST dataset GPST000584. The preparation script imports
+GlyHunter results, joins sample annotations and excludes quality controls.
+For each composition, \code{glyanno::comp_to_struc()} selects a matching human
+N-glycan topology from \code{glydb}. Compositions without a match are excluded.
+These structures are inferred annotations. The assay measures abundances
+at the composition level and cannot distinguish structural isomers.
 }
 \usage{
 real_experiment2
 }
 \description{
-A real glycomics experiment object.
-This dataset is derived from the GlycoPOST dataset GPST000584.
-It contains serum N-glycome profiles from 144 samples with different liver conditions:
-healthy (H), hepatitis (M), cirrhosis (Y), and hepatocellular carcinoma (C).
+Serum N-glycome profiles from 144 samples. Each row represents a measured
+composition with a candidate glycan structure.
+}
+\examples{
+data("real_experiment2", package = "glyexp")
+dim(real_experiment2)
+table(colData(real_experiment2)$group)
+head(rowData(real_experiment2)$glycan_composition)
 }
 \references{
 Fu, B. et al. (2026). Large-scale serum N-glycomics tracks

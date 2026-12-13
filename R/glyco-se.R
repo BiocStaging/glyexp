@@ -24,9 +24,8 @@
 #'    optional, but if present it must be a `glyrepr::glycan_structure()` vector.
 #' 4. `metadata` must contain a `glycan_type` field.
 #'
-#' This container is experimental and is not recognized by all Glycoverse
-#' packages yet. It is intended to become a recommended entry point as package
-#' contracts migrate toward `SummarizedExperiment`-based containers.
+#' Each row represents a glycan and each column represents a sample.
+#' Use [assay()], [rowData()] and [colData()] to access these components.
 #'
 #' @param abundance A numeric abundance matrix with glycans as rows and samples
 #'   as columns.
@@ -86,6 +85,17 @@
 #' Older development objects used `"log"` without specifying a base. Update
 #' their metadata to `"log2"` or `"log10"` if that was the transformation
 #' applied. Constructors never infer the base or transform abundance values.
+#' @examples
+#' glycans <- S4Vectors::DataFrame(
+#'     glycan_composition = glyrepr::as_glycan_composition(c("H5N4", "H6N4"))
+#' )
+#' x <- GlycomicSE(
+#'     matrix(c(25, 15, 30, 20), nrow = 2),
+#'     rowData = glycans,
+#'     metadata = list(glycan_type = "N")
+#' )
+#' rowData(x)
+#' assay(x)
 #' @export
 GlycomicSE <- function(abundance, ...) {
   se <- .construct_named_se(abundance, ...)
@@ -108,6 +118,11 @@ GlycomicSE <- function(abundance, ...) {
 #' @returns
 #' `as_glycomic_se()` returns a `GlycomicSE` object.
 #' `is_glycomic_se()` returns a logical value.
+#' @examples
+#' se <- methods::as(real_experiment2[1:3, 1:2], "SummarizedExperiment")
+#' x <- as_glycomic_se(se)
+#' is_glycomic_se(x)
+#' identical(assay(x), assay(se))
 #' @export
 as_glycomic_se <- function(x) {
   if (is_glycomic_se(x)) {
@@ -129,6 +144,8 @@ is_glycomic_se <- function(x) {
 #' @param object A `GlycomicSE` object.
 #' @returns Invisibly returns `object`.
 #' @keywords internal
+#' @examples
+#' show(real_experiment2)
 #' @export
 methods::setMethod("show", "GlycomicSE", function(object) {
   .show_glyco_se(object, "GlycomicSE")
@@ -153,9 +170,8 @@ methods::setMethod("show", "GlycomicSE", function(object) {
 #'    optional, but if present it must be a `glyrepr::glycan_structure()` vector.
 #' 4. `metadata` must contain a `glycan_type` field.
 #'
-#' This container is experimental and is not recognized by all Glycoverse
-#' packages yet. It is intended to become a recommended entry point as package
-#' contracts migrate toward `SummarizedExperiment`-based containers.
+#' Each row represents a glycopeptide or glycoform. Use [rowData()] to
+#' inspect the protein, glycosylation site and glycan for each measurement.
 #'
 #' @param abundance A numeric abundance matrix with glycopeptides or glycoforms
 #'   as rows and samples as columns.
@@ -191,6 +207,19 @@ methods::setMethod("show", "GlycomicSE", function(object) {
 #' Older development objects used `"log"` without specifying a base. Update
 #' their metadata to `"log2"` or `"log10"` if that was the transformation
 #' applied. Constructors never infer the base or transform abundance values.
+#' @examples
+#' sites <- S4Vectors::DataFrame(
+#'     protein = c("P04196", "P04196"),
+#'     protein_site = c(344L, 344L),
+#'     glycan_composition = glyrepr::as_glycan_composition(c("H5N4", "H6N4"))
+#' )
+#' x <- GlycoproteomicSE(
+#'     matrix(c(25, 15, 30, 20), nrow = 2),
+#'     rowData = sites,
+#'     metadata = list(glycan_type = "N")
+#' )
+#' rowData(x)
+#' assay(x)
 #' @export
 GlycoproteomicSE <- function(abundance, ...) {
   se <- .construct_named_se(abundance, ...)
@@ -215,6 +244,11 @@ GlycoproteomicSE <- function(abundance, ...) {
 #' `as_glycoproteomic_se()` returns a `GlycoproteomicSE` object.
 #' `is_glycoproteomic_se()` returns a logical value.
 #'
+#' @examples
+#' se <- methods::as(real_experiment[1:3, 1:2], "SummarizedExperiment")
+#' x <- as_glycoproteomic_se(se)
+#' is_glycoproteomic_se(x)
+#' identical(assay(x), assay(se))
 #' @export
 as_glycoproteomic_se <- function(x) {
   if (is_glycoproteomic_se(x)) {
@@ -236,6 +270,8 @@ is_glycoproteomic_se <- function(x) {
 #' @param object A `GlycoproteomicSE` object.
 #' @returns Invisibly returns `object`.
 #' @keywords internal
+#' @examples
+#' show(real_experiment)
 #' @export
 methods::setMethod("show", "GlycoproteomicSE", function(object) {
   .show_glyco_se(object, "GlycoproteomicSE")

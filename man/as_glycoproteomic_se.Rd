@@ -26,3 +26,9 @@ validity checks pass. Missing \code{scale} metadata defaults to \code{"raw"}.
 \code{is_glycoproteomic_se()} checks whether an object inherits from
 \code{GlycoproteomicSE}.
 }
+\examples{
+se <- methods::as(real_experiment[1:3, 1:2], "SummarizedExperiment")
+x <- as_glycoproteomic_se(se)
+is_glycoproteomic_se(x)
+identical(assay(x), assay(se))
+}

@@ -317,6 +317,11 @@ methods::setMethod("colnames<-", "GlycoproteomicSE", .replace_glyco_colnames)
 #' @param withDimnames Whether the parent SE method checks assay names.
 #' @param deparse.level Passed to the parent binding method.
 #' @return A valid glyco-omics SE object.
+#' @examples
+#' x <- real_experiment2[1:3, 1:2]
+#' colnames(x) <- c("sampleA", "sampleB")
+#' identical(colnames(assay(x)), rownames(colData(x)))
+#' identical(rownames(assay(x)), rownames(rowData(x)))
 #' @name se-name-operations
 NULL
 

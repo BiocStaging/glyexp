@@ -53,8 +53,9 @@
 #' @export
 #'
 #' @examples
-#' library(glyrepr)
-#' as_pseudo_glycome(real_experiment)
+#' x <- as_pseudo_glycome(real_experiment[1:20, ])
+#' dim(x)
+#' head(rowData(x))
 #'
 as_pseudo_glycome <- function(
   exp,
@@ -83,6 +84,10 @@ as_pseudo_glycome <- function(
 #'
 #' @returns A named list of [GlycomicSE()] objects. List names identify each
 #'   glycosite as `{protein}-{protein_site}`.
+#' @examples
+#' sites <- as_pseudo_glycomes(real_experiment[1:6, ])
+#' names(sites)
+#' assay(sites[[1]])
 #' @export
 as_pseudo_glycomes <- function(
   exp,

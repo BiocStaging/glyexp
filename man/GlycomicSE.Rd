@@ -67,9 +67,8 @@ optional, but if present it must be a \code{glyrepr::glycan_structure()} vector.
 \item \code{metadata} must contain a \code{glycan_type} field.
 }
 
-This container is experimental and is not recognized by all Glycoverse
-packages yet. It is intended to become a recommended entry point as package
-contracts migrate toward \code{SummarizedExperiment}-based containers.
+Each row represents a glycan and each column represents a sample.
+Use \code{\link[=assay]{assay()}}, \code{\link[=rowData]{rowData()}} and \code{\link[=colData]{colData()}} to access these components.
 }
 \details{
 Older development objects used \code{"log"} without specifying a base. Update
@@ -110,6 +109,18 @@ must be corrected explicitly before conversion.
 \code{\link[SummarizedExperiment:SummarizedExperiment-class]{SummarizedExperiment::SummarizedExperiment()}}.
 }
 
+\examples{
+glycans <- S4Vectors::DataFrame(
+    glycan_composition = glyrepr::as_glycan_composition(c("H5N4", "H6N4"))
+)
+x <- GlycomicSE(
+    matrix(c(25, 15, 30, 20), nrow = 2),
+    rowData = glycans,
+    metadata = list(glycan_type = "N")
+)
+rowData(x)
+assay(x)
+}
 \seealso{
 \code{\link[=GlycoproteomicSE]{GlycoproteomicSE()}}
 }

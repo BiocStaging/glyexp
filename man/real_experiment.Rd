@@ -20,22 +20,29 @@ A \code{\link[=GlycoproteomicSE]{GlycoproteomicSE()}} object with 4262 variables
 
 \subsection{Sample information:}{
 \itemize{
-\item \code{group}: disease group, one of "H" (healthy), "M" (hepatitis), "Y" (cirrhosis), and "C" (hepatocellular carcinoma)
+\item \code{group}: healthy (H), hepatitis (M), cirrhosis (Y) or hepatocellular
+carcinoma (C).
 }
 }
+}
+\source{
+ProteomeXchange dataset PXD063749. The authors used pGlyco3 to
+identify and annotate glycopeptides and pGlycoQuant to quantify them.
+The preparation script imports the results with
+\code{glyread::read_pglyco3_pglycoquant()}, normalizes sample labels, replaces
+the peptide site marker J with N and assigns unique variable names.
 }
 \usage{
 real_experiment
 }
 \description{
-A real glycoproteomics experiment object.
-This dataset is derived from the ProteomeXchange dataset PXD063749.
-It contains serum N-glycoproteome profiles from 12 patients with different liver conditions:
-healthy (H), hepatitis (M), cirrhosis (Y), and hepatocellular carcinoma (C).
-Glycopeptide identification and annotation were performed using pGlyco3
-(https://github.com/pFindStudio/pGlyco3), and quantification was carried out with pGlycoQuant
-(https://github.com/Power-Quant/pGlycoQuant).
-The raw data were imported with \code{glyread::read_pglyco3_pglycoquant()}.
+Serum N-glycoproteome profiles from 12 participants, three in each group.
+Each column contains the label-free abundances for one sample.
+}
+\examples{
+data("real_experiment", package = "glyexp")
+table(colData(real_experiment)$group)
+head(rowData(real_experiment)$protein)
 }
 \references{
 Fu, B. et al. (2026). Large-scale serum N-glycomics tracks
