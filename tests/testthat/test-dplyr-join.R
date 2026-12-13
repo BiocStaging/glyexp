@@ -54,6 +54,16 @@ test_that("all join verbs support SummarizedExperiment", {
   expect_identical(rownames(results[[8]]), "V2")
 })
 
+test_that("filtering joins allow repeated right keys without repeating data", {
+    x <- create_test_se(c("S1", "S2"), c("V1", "V2"))
+    keys <- data.frame(.sample = c("S1", "S1"))
+    included <- semi_join_col(x, keys, by = ".sample")
+    excluded <- anti_join_col(x, keys, by = ".sample")
+    expect_identical(assay(included), assay(x)[, 1, drop = FALSE])
+    expect_identical(assay(excluded), assay(x)[, 2, drop = FALSE])
+    expect_error(inner_join_col(x, keys, by = ".sample"), "at most 1")
+})
+
 test_that("join verbs require names for virtual identifiers", {
   se <- create_unnamed_test_se()
   obs_info <- tibble::tibble(group = "A", batch = 1)

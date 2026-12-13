@@ -31,6 +31,23 @@ test_that("summarize_experiment works for compositions", {
   expect_error(rowData(exp)$glycan_composition <- NULL, "must contain")
 })
 
+test_that("totals and sample means use the same identification keys", {
+    x <- summary_fixture()
+    rowData(x)$glycan_structure <- summary_structures()[c(1, 2, 1)]
+    rowData(x)$peptide <- c("A", "A", "B")
+    # Without peptide sites, peptide counts are valid but glycopeptides
+    # cannot be distinguished. One sample has no detected features.
+    assay(x)[, 3] <- NA_real_
+    res <- summarize_experiment(x, count_struct = FALSE)
+    items <- c("composition", "peptide", "glycoform", "protein", "glycosite")
+    expect_identical(
+        res$item,
+        c(paste0("total_", items), paste0(items, "_per_sample"))
+    )
+    totals <- c(2, 2, 3, 3, 3)
+    expect_equal(res$n, c(totals, totals * 2 / 3))
+})
+
 test_that("summarize_experiment works for structures", {
   exp <- summary_fixture()
   rowData(exp)$glycan_structure <- summary_structures()[c(1, 2, 1)]

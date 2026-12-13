@@ -181,33 +181,16 @@ join_info_data <- function(
   # Get original data
   original_data <- tidy_info_data(exp, id_column)
 
-  # Perform the join
-  # Only apply relationship constraint for joins that can increase row count
-  if (join_type %in% c("left", "inner")) {
-    new_data <- try_join(
-      x = original_data,
-      y = y,
-      by = by,
-      join_type = join_type,
-      info_field = info_field,
-      id_column = id_column,
-      dim_name = dim_name,
-      relationship = "many-to-one",
-      ...
-    )
-  } else {
-    # semi_join and anti_join don't add columns or increase row counts
-    new_data <- try_join(
-      x = original_data,
-      y = y,
-      by = by,
-      join_type = join_type,
-      info_field = info_field,
-      id_column = id_column,
-      dim_name = dim_name,
-      ...
-    )
-  }
+  new_data <- try_join(
+    x = original_data,
+    y = y,
+    by = by,
+    join_type = join_type,
+    info_field = info_field,
+    id_column = id_column,
+    dim_name = dim_name,
+    ...
+  )
 
   if (
     !id_column %in% colnames(original_data) && id_column %in% colnames(new_data)
@@ -239,42 +222,51 @@ try_join <- function(
   )
 
   tryCatch(
-    join_func(x, y, by = by, ...),
-    error = function(e) {
-      error_msg <- conditionMessage(e)
-
-      if (
-        !id_column %in% colnames(x) &&
-          grepl(paste0("`", id_column, "`"), error_msg, fixed = TRUE)
-      ) {
-        abort_missing_tidy_identifier(id_column)
-      }
-
-      # Handle common join errors with better messages
-      if (grepl("Join columns must be present", error_msg)) {
-        available <- setdiff(colnames(x), tidy_position_column())
-        cli::cli_abort(
-          c(
-            "Join columns are missing.",
-            "i" = "Check that the join columns exist in both `{info_field}` and the data frame to join.",
-            "i" = "Available columns in `{info_field}`: {.field {available}}",
-            "i" = "Available columns in data frame to join: {.field {colnames(y)}}"
-          ),
-          call = NULL
-        )
-      } else if (grepl("relationship", error_msg)) {
-        cli::cli_abort(
-          c(
-            "Join relationship constraint violated.",
-            "i" = "The join must be \"many-to-one\" to prevent adding new {dim_name} to the experiment.",
-            "i" = "Check for duplicate keys in the data frame being joined."
-          ),
-          call = NULL
-        )
+    {
+      # Only mutating joins can multiply assay rows or columns.
+      if (join_type %in% c("left", "inner")) {
+        join_func(x, y, by = by, relationship = "many-to-one", ...)
       } else {
-        # Re-throw original error with better call context
-        cli::cli_abort(error_msg, call = NULL)
+        join_func(x, y, by = by, ...)
       }
+    },
+    error = function(e) {
+      abort_join(e, x, y, info_field, id_column, dim_name)
     }
   )
+}
+
+# Assisted-by: OpenAI Codex. Keep diagnostics separate from join dispatch.
+abort_join <- function(e, x, y, info_field, id_column, dim_name) {
+  error_msg <- conditionMessage(e)
+  if (
+    !id_column %in% colnames(x) &&
+      grepl(paste0("`", id_column, "`"), error_msg, fixed = TRUE)
+  ) {
+    abort_missing_tidy_identifier(id_column)
+  }
+
+  if (grepl("Join columns must be present", error_msg)) {
+    available <- setdiff(colnames(x), tidy_position_column())
+    cli::cli_abort(
+      c(
+        "Join columns are missing.",
+        "i" = "Check the join keys in `{info_field}` and the new data.",
+        "i" = "Available columns in `{info_field}`: {.field {available}}",
+        "i" = "Available columns in new data: {.field {colnames(y)}}"
+      ),
+      call = NULL
+    )
+  }
+  if (grepl("relationship", error_msg)) {
+    cli::cli_abort(
+      c(
+        "Join relationship constraint violated.",
+        "i" = "A many-to-one join prevents adding new {dim_name}.",
+        "i" = "Check for duplicate keys in the data frame being joined."
+      ),
+      call = NULL
+    )
+  }
+  cli::cli_abort(error_msg, call = NULL)
 }

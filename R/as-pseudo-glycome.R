@@ -298,31 +298,8 @@ as_pseudo_glycomes <- function(
     ))
   }
 
-  # Performance optimization for grouping:
-  #
-  # The naive approach would be to use `which(groups == g)` in a loop over
-  # unique_groups. However, this is extremely slow when `groups` is a
-  # glyrepr_structure or glyrepr_composition column because each `==` comparison
-  # involves expensive complex object comparisons (igraph graphs or named vectors).
-  #
-  # For a dataset like real_experiment (4262 variables), this would trigger
-  # ~4262^2/2 expensive comparisons, making the function unusably slow.
-  #
-  # Solution:
-  # 1. Convert to character keys: `as.character(groups)` extracts string
-  #    representations (e.g., "Hex(5)HexNAc(4)" or IUPAC structure strings).
-  #    String comparison is O(1) and much faster than object comparison.
-  #
-  # 2. Use factor with custom levels: `factor(..., levels = unique(group_keys))`
-  #    preserves the order of first appearance. Without this, split() would
-  #    sort the groups alphabetically, changing the result order.
-  #
-  # 3. Use split() on the factor: This groups row indices by their character
-  #    keys in a single pass, avoiding the O(n^2) loop.
-  #
-  # 4. The variable metadata is built from `unique_groups`, which preserves
-  #    the same first-appearance order used by the factor levels.
-
+  # Split on character keys to avoid repeated glycan graph comparisons.
+  # Factor levels keep the indices in the first-seen order of unique_groups.
   group_keys <- as.character(groups)
   group_fac <- factor(group_keys, levels = unique(group_keys))
   row_groups <- split(seq_along(group_keys), group_fac)

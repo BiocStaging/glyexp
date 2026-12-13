@@ -10,41 +10,32 @@
 #' Ordinary `variable` and `sample` annotations are not used as identifiers.
 #' A `.variable` annotation is reserved and must be renamed before summarizing.
 #'
-#' The following columns are required in `rowData(x)`:
-#' - `composition`: `glycan_composition`
-#' - `structure`: `glycan_structure`
-#' - `peptide`: `peptide`
-#' - `glycopeptide`: `glycan_composition` or `glycan_structure`, `peptide`, `peptide_site`
-#' - `glycoform`: `glycan_composition` or `glycan_structure`,
-#'   `protein` or `proteins`, `protein_site` or `protein_sites`
-#' - `protein`: `protein` or `proteins`
-#' - `glycosite`: `protein` or `proteins`, `protein_site` or `protein_sites`
+#' Counts use the following fields from `rowData(x)`.
+#' - `composition` uses `glycan_composition`.
+#' - `structure` uses `glycan_structure` when structure counting is enabled.
+#' - `peptide` uses `peptide`.
+#' - `glycopeptide` combines the glycan, `peptide` and `peptide_site`.
+#' - `glycoform` combines the glycan, `protein` and `protein_site`.
+#' - `protein` uses `protein`.
+#' - `glycosite` combines `protein` and `protein_site`.
 #'
-#' You can use `count_struct` parameter to control how to count glycopeptides and glycoforms,
-#' either by glycan structures or by glycan compositions.
+#' Peptide and protein counts apply to [GlycoproteomicSE()] objects only.
+#' Counts that require missing annotation columns are omitted.
 #'
 #' @param x A [GlycomicSE()] or [GlycoproteomicSE()] object.
-#' @param count_struct For counting glycopeptides and glycoforms.
-#' whether to count the number of glycan structures or glycopeptides.
-#' If `TRUE`, glycopeptides or glycoforms bearing different glycan structures
-#' with the same glycan composition are counted as different ones.
-#' If not provided (NULL), defaults to `TRUE` if `glycan_structure` column exists
-#' in `rowData(x)`, otherwise `FALSE`.
+#' @param count_struct If `TRUE`, count structures and distinguish
+#'   glycopeptides and glycoforms by structure. If `FALSE`, distinguish them
+#'   by composition and omit structure counts. The default (`NULL`) uses
+#'   structures when `glycan_structure` is present in `rowData(x)`.
 #'
 #' @importFrom tibble tibble
 #'
-#' @return A tibble with columns `item` and `n`
-#'   summarizing the results. The items include:
-#' - `total_composition`: The number of glycan compositions.
-#' - `total_structure`: The number of glycan structures.
-#' - `total_peptide`: The number of peptides.
-#' - `total_glycopeptide`: The number of unique combinations of peptides, sites, and glycans.
-#' - `total_glycoform`: The number of unique combinations of proteins, sites, and glycans.
-#' - `total_protein`: The number of proteins.
-#' - `total_glycosite`: The number of unique combinations of proteins and sites.
-#'
-#' In addition, `_per_sample` items are calculated as the average number of detected items per sample.
-#' For example, `composition_per_sample` is the average number of glycan compositions detected per sample.
+#' @return A tibble with columns `item` and `n`. The `total_` prefix denotes
+#'   a count of distinct annotations across all rows. The `_per_sample`
+#'   suffix denotes the average count of distinct annotations with
+#'   non-missing abundance per sample. For example, `total_composition`
+#'   counts all distinct compositions and `composition_per_sample` counts
+#'   those detected in each sample and averages the counts.
 #'
 #' @examples
 #' exp <- real_experiment
@@ -150,73 +141,41 @@ summarize_experiment <- function(x, count_struct = NULL) {
     ))
   }
 
-  glycan_col <- if (count_struct) "glycan_structure" else "glycan_composition"
+  keys <- .identification_keys(colnames(var_info), is_gp, count_struct)
+  annotations <- purrr::map(keys, \(cols) var_info[, cols, drop = FALSE])
+  total <- purrr::map_int(annotations, dplyr::n_distinct)
 
-  items <- list(
-    composition = list(cols = "glycan_composition", gp = FALSE),
-    structure = list(cols = "glycan_structure", gp = FALSE),
-    peptide = list(cols = "peptide", gp = TRUE),
-    glycopeptide = list(
-      cols = c(glycan_col, "peptide", "peptide_site"),
-      gp = TRUE
-    ),
-    glycoform = list(
-      cols = c(glycan_col, "protein", "protein_site"),
-      gp = TRUE
-    ),
-    protein = list(cols = "protein", gp = TRUE),
-    glycosite = list(cols = c("protein", "protein_site"), gp = TRUE)
-  )
-
-  # Calculate total counts
-  total_counts <- purrr::map(items, function(def) {
-    if (def$gp && !is_gp) {
-      return(NULL)
-    }
-    if ("glycan_structure" %in% def$cols && !count_struct) {
-      return(NULL)
-    }
-    if (!all(def$cols %in% colnames(var_info))) {
-      return(NULL)
-    }
-
-    dplyr::n_distinct(var_info[, def$cols, drop = FALSE])
-  })
-  names(total_counts) <- paste0("total_", names(total_counts))
-
-  # Calculate per-sample counts
-  per_sample_counts <- purrr::map(items, function(def) {
-    if (def$gp && !is_gp) {
-      return(NULL)
-    }
-    if ("glycan_structure" %in% def$cols && !count_struct) {
-      return(NULL)
-    }
-    if (!all(def$cols %in% colnames(var_info))) {
-      return(NULL)
-    }
-
-    # For each sample, count unique items with non-NA values
-    sample_counts <- purrr::map_int(seq_len(ncol(expr_mat)), function(s) {
-      # Metadata rows align with assay rows; identifiers need not be unique.
-      detected_rows <- which(!is.na(expr_mat[, s]))
-      if (length(detected_rows) == 0) {
+  # Select rows by position so identifiers cannot change detection counts.
+  per_sample <- purrr::map_dbl(annotations, function(info) {
+    counts <- purrr::map_int(seq_len(ncol(expr_mat)), function(s) {
+      rows <- which(!is.na(expr_mat[, s]))
+      if (!length(rows)) {
         return(0L)
       }
-
-      # Filter var_info for these variables by their original positions.
-      var_subset <- var_info[detected_rows, , drop = FALSE]
-
-      # Count distinct
-      dplyr::n_distinct(var_subset[, def$cols, drop = FALSE])
+      dplyr::n_distinct(info[rows, , drop = FALSE])
     })
-    mean(sample_counts)
+    mean(counts)
   })
-  names(per_sample_counts) <- paste0(names(per_sample_counts), "_per_sample")
 
-  # Combine and format
-  all_counts <- c(total_counts, per_sample_counts)
-  all_counts <- all_counts[!vapply(all_counts, is.null, logical(1))]
+  tibble::tibble(
+    item = c(paste0("total_", names(keys)), paste0(names(keys), "_per_sample")),
+    n = unname(c(total, per_sample))
+  )
+}
 
-  tibble::tibble(item = names(all_counts), n = as.numeric(unlist(all_counts)))
+# Assisted-by: OpenAI Codex. Share one set of keys across both summaries.
+.identification_keys <- function(fields, is_gp, count_struct) {
+  keys <- list(composition = "glycan_composition")
+  if (count_struct) {
+    keys$structure <- "glycan_structure"
+  }
+  if (is_gp) {
+    glycan <- if (count_struct) "glycan_structure" else "glycan_composition"
+    keys$peptide <- "peptide"
+    keys$glycopeptide <- c(glycan, "peptide", "peptide_site")
+    keys$glycoform <- c(glycan, "protein", "protein_site")
+    keys$protein <- "protein"
+    keys$glycosite <- c("protein", "protein_site")
+  }
+  Filter(\(cols) all(cols %in% fields), keys)
 }

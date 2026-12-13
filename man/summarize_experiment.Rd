@@ -9,28 +9,18 @@ summarize_experiment(x, count_struct = NULL)
 \arguments{
 \item{x}{A \code{\link[=GlycomicSE]{GlycomicSE()}} or \code{\link[=GlycoproteomicSE]{GlycoproteomicSE()}} object.}
 
-\item{count_struct}{For counting glycopeptides and glycoforms.
-whether to count the number of glycan structures or glycopeptides.
-If \code{TRUE}, glycopeptides or glycoforms bearing different glycan structures
-with the same glycan composition are counted as different ones.
-If not provided (NULL), defaults to \code{TRUE} if \code{glycan_structure} column exists
-in \code{rowData(x)}, otherwise \code{FALSE}.}
+\item{count_struct}{If \code{TRUE}, count structures and distinguish
+glycopeptides and glycoforms by structure. If \code{FALSE}, distinguish them
+by composition and omit structure counts. The default (\code{NULL}) uses
+structures when \code{glycan_structure} is present in \code{rowData(x)}.}
 }
 \value{
-A tibble with columns \code{item} and \code{n}
-summarizing the results. The items include:
-\itemize{
-\item \code{total_composition}: The number of glycan compositions.
-\item \code{total_structure}: The number of glycan structures.
-\item \code{total_peptide}: The number of peptides.
-\item \code{total_glycopeptide}: The number of unique combinations of peptides, sites, and glycans.
-\item \code{total_glycoform}: The number of unique combinations of proteins, sites, and glycans.
-\item \code{total_protein}: The number of proteins.
-\item \code{total_glycosite}: The number of unique combinations of proteins and sites.
-}
-
-In addition, \verb{_per_sample} items are calculated as the average number of detected items per sample.
-For example, \code{composition_per_sample} is the average number of glycan compositions detected per sample.
+A tibble with columns \code{item} and \code{n}. The \code{total_} prefix denotes
+a count of distinct annotations across all rows. The \verb{_per_sample}
+suffix denotes the average count of distinct annotations with
+non-missing abundance per sample. For example, \code{total_composition}
+counts all distinct compositions and \code{composition_per_sample} counts
+those detected in each sample and averages the counts.
 }
 \description{
 This function summarizes the number of
@@ -43,20 +33,19 @@ For SE objects, variable-axis IDs are represented internally as \code{.variable}
 Ordinary \code{variable} and \code{sample} annotations are not used as identifiers.
 A \code{.variable} annotation is reserved and must be renamed before summarizing.
 
-The following columns are required in \code{rowData(x)}:
+Counts use the following fields from \code{rowData(x)}.
 \itemize{
-\item \code{composition}: \code{glycan_composition}
-\item \code{structure}: \code{glycan_structure}
-\item \code{peptide}: \code{peptide}
-\item \code{glycopeptide}: \code{glycan_composition} or \code{glycan_structure}, \code{peptide}, \code{peptide_site}
-\item \code{glycoform}: \code{glycan_composition} or \code{glycan_structure},
-\code{protein} or \code{proteins}, \code{protein_site} or \code{protein_sites}
-\item \code{protein}: \code{protein} or \code{proteins}
-\item \code{glycosite}: \code{protein} or \code{proteins}, \code{protein_site} or \code{protein_sites}
+\item \code{composition} uses \code{glycan_composition}.
+\item \code{structure} uses \code{glycan_structure} when structure counting is enabled.
+\item \code{peptide} uses \code{peptide}.
+\item \code{glycopeptide} combines the glycan, \code{peptide} and \code{peptide_site}.
+\item \code{glycoform} combines the glycan, \code{protein} and \code{protein_site}.
+\item \code{protein} uses \code{protein}.
+\item \code{glycosite} combines \code{protein} and \code{protein_site}.
 }
 
-You can use \code{count_struct} parameter to control how to count glycopeptides and glycoforms,
-either by glycan structures or by glycan compositions.
+Peptide and protein counts apply to \code{\link[=GlycoproteomicSE]{GlycoproteomicSE()}} objects only.
+Counts that require missing annotation columns are omitted.
 }
 \examples{
 exp <- real_experiment
